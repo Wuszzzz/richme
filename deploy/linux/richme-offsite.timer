@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily encrypted RICHME offsite backup
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=24h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

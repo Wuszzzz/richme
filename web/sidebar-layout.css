@@ -1,0 +1,24 @@
+/* The book owns the sidebar header; account preferences remain in Settings. */
+@media(min-width:761px){
+  :root{--rail:224px}
+  aside{padding:0 12px 12px;overflow:visible}
+  .sidebar-book{display:flex;align-items:center;flex:none;align-self:stretch;height:var(--topbar);min-height:var(--topbar);border-bottom:1px solid var(--line)}
+  .sidebar-book #bookSwitcher{width:100%;max-width:100%;gap:0}
+  .sidebar-book #bookSwitchTrigger{width:100%;max-width:100%;gap:7px;min-height:40px;padding:7px 5px;text-align:left}
+  .sidebar-book #bookSwitchEmoji{font-size:20px;width:24px}
+  .sidebar-book #bookSwitchName{flex:1;max-width:none;text-align:left;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:20px}
+  .sidebar-book #bookSwitcher #newBook{display:none}
+  #nav{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin-top:14px;margin-bottom:12px;width:100%}
+  #nav>button{flex-shrink:0}
+  .sidebar-bottom{flex:none;padding-top:10px}
+  .app-toolbar{justify-content:flex-end}
+}
+@media(max-width:760px){
+  .sidebar-book{position:fixed;left:15px;top:0;display:flex;align-items:center;height:var(--topbar);z-index:1;max-width:min(220px,calc(100vw - 250px))}
+  .sidebar-book #bookSwitcher{max-width:100%}
+  .sidebar-book #bookSwitchTrigger{max-width:100%}
+  .sidebar-book #bookSwitchName{max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:17px}
+  .sidebar-book #bookSwitcher #newBook{display:none}
+  .sidebar-book #bookSwitchMenu{width:min(326px,calc(100vw - 30px))}
+  .app-toolbar .toolbar-actions{margin-left:auto}
+}

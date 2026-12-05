@@ -1,0 +1,76 @@
+.quick-links button.primary { background: var(--blue); color: #fff; }
+.quick-links button.primary:hover { background: #2868e6; }
+.quick-links button.primary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.asset-account-empty { padding: 48px 24px 56px; text-align: center; border: 1px dashed #dce3ee; border-radius: 18px; background: #ffffff80; }
+.asset-empty-symbol { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 20px; background: #eaf2ff; color: #4b83d6; }
+.asset-empty-symbol svg { width: 30px; height: 30px; }
+.asset-account-empty h2 { margin: 0 0 10px; font-size: 18px; font-weight: 550; color: #414b5b; }
+.asset-account-empty p { margin: 0 0 24px; color: #8590a1; font-size: 13px; }
+.asset-account-empty .primary { padding: 11px 20px; font-size: 13px; }
+#modal.account-setup-dialog { width: min(560px, calc(100vw - 28px)); }
+.account-form-intro { margin: 0 0 24px; color: #8993a3; font-size: 13px; line-height: 1.6; }
+.account-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.account-type-choice { display: flex; align-items: center; gap: 12px; padding: 17px 13px; border: 1px solid #e7ebf2; border-radius: 13px; text-align: left; background: #fff; }
+.account-type-choice:hover { background: #f5f9ff; border-color: #c2d8f7; }
+.account-type-symbol { display: grid; place-items: center; width: 37px; height: 37px; flex-shrink: 0; }
+.account-type-symbol .bank-logo { width: 34px; height: 34px; }
+.account-type-choice b { display: block; color: #3b4555; font-size: 14px; font-weight: 550; }
+.account-type-choice small { display: block; color: #98a1af; font-size: 11px; margin-top: 6px; }
+.account-type-arrow { margin-left: auto; color: #a8b5c7; }
+.other-account-types { margin-top: 23px; }
+.other-account-types summary,.account-optional-fields summary { cursor: pointer; color: #7f8da2; font-size: 12px; }
+.other-account-types .account-type-grid { margin-top: 14px; }
+.account-institution-field { margin-bottom: 20px; }
+.account-institution-field>span { display: block; margin-bottom: 9px; font-size: 12px; color: #7f8999; }
+.institution-trigger { display: flex; align-items: center; gap: 13px; width: 100%; padding: 14px 15px; border: 1px solid #dce7f7; border-radius: 12px; background: #f7faff; text-align: left; }
+.institution-trigger:hover { background: #f0f6ff; }
+.institution-trigger .bank-logo { width: 35px; height: 35px; }
+#setupInstitutionLogo { display: grid; place-items: center; width: 35px; flex-shrink: 0; }
+#setupInstitutionName { color: #445064; font-size: 15px; font-weight: 550; flex: 1; }
+.institution-trigger.unselected #setupInstitutionName { color: #8c9ab0; font-weight: 400; }
+.institution-trigger>span:last-child { color: #9eabc0; }
+.account-balance-section { border-top: 1px solid #edf0f5; margin: 5px 0 22px; padding-top: 19px; }
+.account-balance-section h3 { margin: 0 0 17px; font-size: 13px; font-weight: 550; color: #525e72; }
+.account-form-help { color: #98a2b1; font-size: 11px; line-height: 1.7; margin: -4px 0 0; }
+.account-optional-fields { margin-top: 18px; }
+.account-optional-fields[open]>summary { margin-bottom: 17px; }
+.institution-picker { width: min(540px, calc(100vw - 28px)); }
+.institution-picker #institutionSearch { width: 100%; margin: 4px 0 16px; padding: 12px; border: 1px solid #e2e8f2; border-radius: 10px; font-size: 13px; }
+.institution-results { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 340px; overflow-y: auto; padding: 2px; }
+.institution-option { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 10px; border: 1px solid #eef1f5; border-radius: 9px; text-align: left; background: #fff; font-size: 12px; }
+.institution-option:hover,.institution-option[aria-selected=true] { background: #f1f6ff; border-color: #bfd5f6; }
+.institution-option img { width: 30px; height: 30px; object-fit: contain; flex-shrink: 0; }
+.institution-option>span:not(.institution-check) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.institution-check { margin-left: auto; color: #4083df; }
+.custom-institution { margin-top: 14px; width: 100%; color: #4d82c7; background: #f6f9ff; border-color: #dfe9f8; font-size: 12px; }
+@media(max-width:760px) {
+  .asset-account-empty { padding: 35px 18px; }
+  .account-type-grid { gap: 9px; }
+  .account-type-choice { padding: 14px 10px; gap: 9px; }
+  .account-type-choice b { font-size: 13px; }
+  .account-type-choice small { font-size: 10px; }
+  .account-type-symbol { width: 28px; height: 30px; }
+  .account-type-symbol .bank-logo { width: 28px; height: 28px; }
+  .institution-option { padding: 11px 8px; gap: 7px; }
+  .institution-option img { width: 25px; height: 25px; }
+}
+
+.account-create-dialog { width:min(720px,calc(100vw - 28px)); max-height:90dvh; overflow:auto; border:0; border-radius:20px; padding:24px; box-shadow:0 24px 90px #27344b40; }
+.account-create-dialog::backdrop { background:#1a294c55; backdrop-filter:blur(3px); }
+.account-create-dialog.account-setup-dialog { width:min(560px,calc(100vw - 28px)); }
+.account-create-error { color:var(--red,#c84252); font-size:13px; line-height:1.6; white-space:pre-wrap; }
+.account-create-error:empty { display:none; }
+.account-create-form .modal-buttons { position:sticky; bottom:-24px; background:#fff; padding:18px 0; z-index:2; }
+@media(max-width:760px) { .account-create-dialog { padding:20px; max-height:90dvh; } .account-create-form .modal-buttons { bottom:-20px; } }
+
+.basic-account-tags { margin:16px 0; }
+.basic-account-tags>label { display:block; margin-bottom:8px; }
+.basic-account-tags .record-tags { gap:8px; margin-bottom:8px; overflow-wrap:anywhere; }
+.basic-account-tags .record-tags button { max-width:100%; white-space:normal; text-align:left; }
+.account-optional-fields .fund-account-flags { flex-wrap:wrap; gap:12px 18px; margin:18px 0 12px; }
+
+.social-account-types { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; padding:16px; border:1px solid #e4e9f1; border-radius:12px; }
+.social-account-types legend,.social-preview-title { font-size:13px; color:#5f6c80; font-weight:550; }
+.social-account-types .fund-check { margin:0; white-space:normal; }
+[data-social-preview] .life-management-list>div { padding:10px 0; }
+[data-social-preview] b { overflow-wrap:anywhere; }

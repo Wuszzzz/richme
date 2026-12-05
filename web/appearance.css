@@ -1,0 +1,58 @@
+:root{--font-text:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--font-numeric:inherit;font-family:var(--font-text)}
+body{font-family:var(--font-text)}
+.private-amount,.appearance-number,.transaction-detail-hero strong,.ledger-change,.fund-number,td.number,td.income-color,td.expense-color{font-family:var(--font-numeric,var(--font-text));font-variant-numeric:tabular-nums}
+html[data-amount-colors="income-red"]{--green:#df7469;--red:#61bd7c}
+.transaction-subject-icon{display:none;margin-right:7px;font-size:15px;line-height:1;vertical-align:middle;max-width:1.6em;overflow:hidden;white-space:nowrap}
+html[data-transaction-icons="1"] .transaction-subject-icon{display:inline-block}
+.appearance-preview{border:1px solid var(--line);border-radius:15px;padding:18px;margin:18px 0;background:var(--canvas)}
+.appearance-preview>span{font-size:12px;color:var(--muted)}
+.appearance-preview>div{display:flex;justify-content:space-between;gap:15px;margin-top:16px}
+.appearance-preview b{font-size:17px}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e1e7ef;--muted:#9caac1;--surface:#1a2535;--canvas:#101722;--line:#344258;--border:#344258;--blue:#78aaff;--green:#7bcca2;--red:#f29389;color:var(--ink);background:var(--canvas)}
+html[data-theme="dark"][data-amount-colors="income-red"]{--green:#f29389;--red:#7bcca2}
+html[data-theme="dark"] body{background:var(--canvas);color:var(--ink)}
+html[data-theme="dark"] :is(.card,aside,.app-toolbar,.tabs,.table-wrap,.kpi,dialog,.record-popup-panel,.fund-table-scroll,.people-row,.reminder-list article,.attachment-workspace-list article,.auth-card,.auth-ledger){background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:0 8px 24px #00000012}
+html[data-theme="dark"] :is(.modal-head,.modal-buttons,#modal .modal-head,#modal .modal-buttons,.record-dialog .modal-head,.record-dialog .modal-buttons){background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] :is(input,select,textarea){background:#121d2c;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] :is(input,select,textarea):focus{outline-color:#4f78b9}
+html[data-theme="dark"] :is(label,small,.muted,.file-info,summary,.settings-section-heading p,.settings-option small,.settings-footer,.ledger-date,.calendar-lunar){color:var(--muted)}
+html[data-theme="dark"] button:not(.primary):not(.floating-add):not(.profile-avatar){background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] button:not(.primary):not(.floating-add):hover{background:#24344b}
+html[data-theme="dark"] button.primary{background:#3776d7;border-color:#3776d7;color:#fff}
+html[data-theme="dark"] button.danger{color:#f29389}
+html[data-theme="dark"] :is(nav button.active,.tabs button.active,.settings-option-icon,.record-choice,.life-pill,.pill,.note,.attachment-filter-details,.form-array,.stat-segment,.category-symbol){background:#24344b;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] nav button.active{color:#91b9ff}
+html[data-theme="dark"] :is(th,td,.list-row,.attachment-row,.account-ledger-row,.transaction-detail-fields>div,.calendar-day){border-color:var(--line)}
+html[data-theme="dark"] :is(th,.calendar-weekdays,.account-ledger-row:hover,tbody tr:hover){background:#202f43;color:var(--ink)}
+html[data-theme="dark"] :is(.ledger-description b,.settings-section h2,.settings-option b,.account-ledger-header h2,.holding h3,.category-list,.statistics-period,.chart-card h2,.transaction-detail-fields dd){color:var(--ink)}
+html[data-theme="dark"] :is(.record-choice-text,.record-kind,.fund-check,.life-filter-tabs,.calendar-day,.category-item,.statement-preview-summary){color:var(--ink)}
+html[data-theme="dark"] :is(.calendar-day.selected,.calendar-day.today,.segment.active,.record-kind-selected){background:#28456b;color:#dbe9ff}
+html[data-theme="dark"] :is(.offline-banner,#notice:not(:empty),#modalError:not(:empty)){background:#423721;color:#f4d38e;border-color:#6a5631}
+html[data-theme="dark"] :is(.sync-queue,.toolbar-book select,.toolbar-book button){background:var(--surface);color:var(--blue);border-color:var(--line)}
+html[data-theme="dark"] .transaction-delete-confirm{background:var(--surface);color:var(--ink)}
+html[data-theme="dark"] :is(#formDiscardConfirmation,#transactionDeleteConfirmation) .transaction-delete-actions button.danger{background:#482d34;color:#ffc0b9;border-color:#78515b}
+.transaction-delete-confirm button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+html[data-theme="dark"] #login{--auth-ink:#e1e7ef;--auth-muted:#9caac1;--auth-blue:#90b7ff;background:var(--canvas);color:var(--ink)}
+html[data-theme="dark"] #login :is(h1,h2,b,.auth-ledger-total,.auth-brand){color:var(--ink)}
+html[data-theme="dark"] #login :is(.auth-description,.auth-subtitle,.auth-ledger-caption,.auth-ledger-head,.auth-features,.auth-preview-entry small){color:var(--muted)}
+html[data-theme="dark"] #login :is(.auth-little-note,.auth-preview-entry,.auth-card-mark){background:#24344b;border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] #login :is(.auth-input-wrap,.auth-input-wrap input){background:#121d2c;border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] #login .auth-submit{background:#3776d7;color:#fff}
+html[data-theme="dark"] :is(h1,h2,h3),html[data-theme="dark"] #modal :is(h1,h2,h3){color:var(--ink)}
+html[data-theme="dark"] :is(.modern-month,.modern-calendar,.day-ledger-list,.segments,.chart-value){background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] #nav button.active{background:#28456b;color:#b6d0ff}
+html[data-theme="dark"] #recordToolbar{background:#28456b;color:#c3d9ff;border-color:#3d5d87}
+html[data-theme="dark"] .donut::after{background:var(--surface);box-shadow:0 0 0 4px #b8d3ff12}
+html[data-theme="dark"] .segments button.active{background:#34517a;color:#edf4ff}
+html[data-theme="dark"] #spendingChart rect:not([data-chart-date]){fill:#26364b}
+html[data-theme="dark"] #monthCalendar .calendar-day.today.selected{background:#28456b;color:#dbe9ff}
+html[data-theme="dark"] .transaction-row{border-color:var(--line)}
+html[data-theme="dark"] .transaction-row:hover{background:#24344b}
+html[data-theme="dark"] :is(#page,#modal) table td:not(.income-color):not(.expense-color):not(.fund-gain):not(.fund-loss):not(.positive):not(.negative),html[data-theme="dark"] :is(#page,#modal) table td button{color:var(--ink)}
+.fund-gain{color:var(--green)!important}.fund-loss{color:var(--red)!important}
+.fund-holdings-table td:not(:nth-child(2)),.fund-transactions-table td:nth-child(n+3):nth-child(-n+6){font-family:var(--font-numeric,var(--font-text));font-variant-numeric:tabular-nums}
+html[data-theme="dark"] #recordToolbar.toolbar-record{background:#28456b!important;color:#c3d9ff!important;border-color:#3d5d87!important}
+html[data-theme="dark"] .calendar-day.selected{background:#28456b!important}
+html[data-theme="dark"] #fundAccountGroups [data-fund-account]{color:var(--ink)}
+html[data-theme="dark"] #fundAccountGroups [data-fund-account].active,html[data-theme="dark"] #fundAccountGroups summary small{background:#28456b;color:#dbe9ff}
+html[data-theme="dark"] .fund-table-scroll tr.selected :is(td,th[scope="row"]),html[data-theme="dark"] .fund-nav-ranges button.active{background:#28456b;color:var(--ink)}

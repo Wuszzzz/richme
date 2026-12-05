@@ -1,0 +1,5 @@
+html.modal-scroll-locked{overflow:hidden!important;overscroll-behavior:none}
+html.modal-scroll-locked.modal-scroll-gutter{scrollbar-gutter:stable}
+html.modal-scroll-locked body{position:fixed!important;top:var(--modal-scroll-top,0)!important;left:var(--modal-scroll-left,0)!important;right:0;width:100%;overflow:hidden!important;overscroll-behavior:none}
+dialog[open]{overscroll-behavior:contain}
+.record-popup-panel{overscroll-behavior:contain}

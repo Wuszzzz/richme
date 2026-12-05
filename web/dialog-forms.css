@@ -1,0 +1,108 @@
+/* Shared spacing for ordinary forms; dedicated transaction editors retain their layout. */
+#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.account-setup-dialog,.fund-dialog,.book-setup-dialog) #modalForm .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin-block:18px}
+#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.account-setup-dialog,.fund-dialog,.book-setup-dialog) #modalForm .form-grid>label{margin:0;min-width:0;line-height:18px}
+#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.account-setup-dialog,.fund-dialog,.book-setup-dialog) #modalForm .form-grid>label>:is(input:not([type=checkbox],[type=radio],[type=hidden]),select,.record-choice,.dialog-select-button){min-height:44px;margin-top:7px}
+#modal #modalForm>details:not([class]){border:1px solid var(--line);border-radius:12px;margin-top:20px;padding:0 16px}
+#modal #modalForm>details:not([class])>summary{padding:16px 0;cursor:pointer;font-weight:500;color:var(--ink)}
+#modal #modalForm>details:not([class])>.form-grid{margin-top:0}
+#modal :is(input,select,textarea){min-width:0;max-width:100%}
+#modal select:not([multiple],.choice-source,.dialog-select-source){appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23828fa3' stroke-width='1.5' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+.dialog-select-source{display:none!important}
+.dialog-select-button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;min-height:44px;margin-top:6px;padding:10px 12px;text-align:left;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:400;line-height:22px}
+.dialog-select-button>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dialog-select-chevron{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:-4px 3px 0;color:var(--muted);flex:none}
+.dialog-select-button.unselected{color:var(--muted)}
+.dialog-select-button:hover:not(:disabled){border-color:#b6c9e4;background:var(--canvas)}
+.dialog-select-button[aria-invalid=true]{border-color:#c86c65}
+.dialog-select-picker[open]{display:flex;flex-direction:column;width:min(420px,calc(100vw - 28px));max-height:min(600px,calc(100dvh - 44px));padding:0;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.dialog-select-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 20px 16px;flex:none}
+.dialog-select-heading h2{margin:0;font-size:16px;color:var(--ink)}
+.dialog-select-heading button{border:0;padding:4px;width:30px;height:30px;color:var(--muted);background:transparent}
+.dialog-select-search{margin:0 20px 14px;width:calc(100% - 40px);min-height:42px;flex:none;font-size:13px}
+.dialog-select-search[hidden],.dialog-select-count[hidden]{display:none}
+.dialog-select-options{overflow:auto;overscroll-behavior:contain;padding:0 10px 10px;min-height:0;scroll-padding-block:8px}
+.dialog-select-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:12px;border:0;border-radius:9px;text-align:left;font-size:13px;line-height:1.6;background:transparent;color:var(--ink);font-weight:400}
+.dialog-select-option>span:first-child{overflow-wrap:anywhere;min-width:0}
+.dialog-select-option[aria-selected=true]{background:var(--canvas);color:var(--blue);font-weight:500}
+.dialog-select-check{width:18px;flex:none;font-size:16px}
+.dialog-select-group{margin:12px 12px 6px;font-size:11px;color:var(--muted)}
+.dialog-select-count,.dialog-select-empty{padding:14px 20px;margin:0;font-size:12px;line-height:1.7;color:var(--muted)}
+.dialog-select-count{border-top:1px solid var(--line);flex:none}
+
+#modal.compact-dialog{width:min(680px,calc(100vw - 28px))}
+#modal.compact-dialog .modal-head{border-bottom:1px solid var(--line);margin-bottom:20px}
+#modal.compact-dialog #modalForm>.form-grid:first-child{margin-top:0}
+#modal.compact-dialog #modalForm>label:first-child{margin-top:0}
+#modal.compact-dialog .modal-buttons{margin-inline:-24px;padding-inline:24px}
+.dialog-form-details{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.dialog-form-details>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:15px 0;color:var(--ink);font-size:12px;font-weight:500}
+.dialog-form-details>summary::-webkit-details-marker{display:none}
+.dialog-form-details>summary>small{font-size:11px;font-weight:400;margin-left:auto;color:var(--muted)}
+.dialog-form-details>summary::after{content:'';width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin:-3px 3px 0 2px;flex:none}
+.dialog-form-details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.dialog-form-details-content{display:grid;gap:16px;padding:0 0 16px}
+.dialog-form-details-content>label{margin:0;line-height:18px}
+#modal #modalForm .dialog-form-details-content>.form-grid{margin:0}
+.dialog-form-details-content>.file-info{margin:0;font-size:11px}
+.dialog-form-details [hidden]{display:none!important}
+.dialog-form-details-content .fund-account-flags{margin:0}
+.dialog-form-details-content .fund-account-flags label{margin:0}
+#modal.compact-dialog .life-check-list{margin-top:20px}
+#modal.compact-dialog .life-check-list>.file-info{grid-column:1/-1;margin:4px 0}
+
+#modal.subscription-dialog{width:min(640px,calc(100vw - 28px));padding:24px}
+#modal.subscription-dialog .modal-head{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+#modal.subscription-dialog #modalForm{display:block}
+.subscription-section{margin:0;padding:0;min-width:0}
+.subscription-section+.subscription-section{border-top:1px solid var(--line);padding-top:20px;margin-top:22px}
+.subscription-section h3{font-size:13px;color:var(--ink);margin:0 0 16px;font-weight:600}
+#modal.subscription-dialog label{margin:0;font-size:12px;line-height:18px;color:var(--muted)}
+#modal.subscription-dialog :is(input:not([type=checkbox]),textarea,.record-choice,.dialog-select-button){margin-top:7px;min-height:44px;font-size:14px;line-height:22px;border-radius:10px;background:var(--surface);border-color:var(--line)}
+.subscription-service{display:grid;gap:9px;min-width:0}
+.subscription-service [hidden]{display:none!important}
+.subscription-product-mode{justify-self:start;border:0;padding:0;background:transparent;color:var(--blue);font-size:12px;line-height:22px}
+#modal.subscription-dialog .subscription-price-fields{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:14px;margin-top:18px}
+#modal.subscription-dialog input[name=amount]{font-size:23px;font-weight:550;letter-spacing:-.4px;font-variant-numeric:tabular-nums;height:50px;padding-block:10px}
+#modal.subscription-dialog .subscription-price-fields .dialog-select-button{height:50px}
+#modal.subscription-dialog .subscription-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+.subscription-cycle-field{min-width:0;font-size:12px;color:var(--muted);line-height:18px}
+.subscription-cycle-controls{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:8px}
+.subscription-cycle-controls input{width:100%}
+#modal.subscription-dialog .record-choice>span:not(.choice-mark,.choice-chevron){min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#modal.subscription-dialog .subscription-auto{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:20px;background:var(--canvas);cursor:pointer}
+.subscription-auto>span{min-width:0}
+.subscription-auto b{display:block;color:var(--ink);font-size:13px;font-weight:500}
+.subscription-auto small{display:block;color:var(--muted);font-size:11px;line-height:1.7;margin-top:5px}
+#modal.subscription-dialog .subscription-auto input{appearance:none;display:block;width:38px;height:23px;min-height:0;margin:0;border:0;border-radius:20px;padding:3px;flex:none;background:#c6ceda;cursor:pointer;transition:background .15s}
+#modal.subscription-dialog .subscription-auto input::before{content:'';display:block;width:17px;height:17px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0002;transition:transform .15s}
+#modal.subscription-dialog .subscription-auto input:checked{background:var(--blue)}
+#modal.subscription-dialog .subscription-auto input:checked::before{transform:translateX(15px)}
+.subscription-more{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.subscription-more>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:15px 0;color:var(--ink);font-size:12px;font-weight:500}
+.subscription-more>summary::-webkit-details-marker{display:none}
+.subscription-more>summary>small{font-size:11px;font-weight:400;margin-left:auto;color:var(--muted)}
+.subscription-more>summary::after{content:'';width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin:-3px 3px 0 2px}
+.subscription-more[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.subscription-more-content{display:grid;gap:16px;padding:0 0 16px}
+#modal.subscription-dialog textarea{resize:vertical;min-height:76px}
+#modal.subscription-dialog .modal-buttons{display:flex;flex-wrap:wrap;margin:22px -24px -24px;padding:16px 24px 20px;gap:10px}
+#modal.subscription-dialog .modal-buttons>button{width:auto;min-width:84px;margin:0}
+#modal.subscription-dialog .modal-buttons>button.danger{margin-right:auto;border-color:transparent;padding-inline:0;min-width:0}
+html[data-theme=dark] .subscription-auto input:checked{background:#3776d7}
+@media(max-width:600px){
+ #modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.account-setup-dialog,.fund-dialog,.book-setup-dialog) #modalForm .form-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+ #modal.subscription-dialog{padding:20px;width:calc(100vw - 24px)}
+ #modal.subscription-dialog .modal-head{margin-bottom:20px}
+ #modal.subscription-dialog .subscription-price-fields{grid-template-columns:minmax(0,1fr) 128px;gap:10px}
+ #modal.subscription-dialog .subscription-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+ #modal.subscription-dialog .subscription-grid>.subscription-account-field{grid-column:1/-1}
+ .subscription-cycle-controls{grid-template-columns:minmax(0,1fr) 66px;gap:6px}
+ #modal.subscription-dialog .subscription-cycle-controls .dialog-select-button{padding-inline:10px}
+ .subscription-section+.subscription-section{padding-top:18px;margin-top:20px}
+ #modal.subscription-dialog .modal-buttons{margin:20px -20px -20px;padding:14px 20px calc(16px + env(safe-area-inset-bottom))}
+ #modal.subscription-dialog .modal-buttons>button{flex:1;min-width:0;font-size:13px}
+ #modal.subscription-dialog .modal-buttons>button.danger{flex-basis:100%;text-align:left;min-height:32px;padding:0}
+ .dialog-select-picker[open]{max-height:calc(100dvh - 40px)}
+ #modal.compact-dialog .modal-buttons{margin-inline:-20px;padding-inline:20px}
+}
+@media(prefers-reduced-motion:reduce){#modal.subscription-dialog .subscription-auto input,#modal.subscription-dialog .subscription-auto input::before{transition:none}}

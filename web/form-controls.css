@@ -1,0 +1,26 @@
+/* Field labels keep their own row; actions align with the actual control. */
+.field-action-row{display:flex;align-items:flex-end;gap:12px;min-width:0}
+.field-action-row>label{display:grid;gap:8px;flex:1;min-width:0;margin:0;line-height:18px}
+.field-action-row>label>input{width:100%;min-width:0;height:40px;margin:0}
+.field-action-row>button{flex:none;height:40px;min-height:40px;margin:0;padding:0 14px;line-height:20px;white-space:nowrap}
+.shortcut-settings-list{gap:16px}
+
+/* Limit spacing resets to search and filter rows, leaving ordinary forms alone. */
+:is(.toolbar,.report-detail-search,.template-manager-toolbar,.people-toolbar,.transaction-search-main,.statement-preview-toolbar,.category-filters,.tag-filters,.journal-search-row,.accounts-home-toolbar,.items-filters,.budget-category-filters){--control-row-height:40px}
+:is(.toolbar,.report-detail-search,.template-manager-toolbar,.people-toolbar,.transaction-search-main,.statement-preview-toolbar,.category-filters,.tag-filters,.journal-search-row,.accounts-home-toolbar,.items-filters,.budget-category-filters)>label{margin:0;min-width:0}
+:is(.template-manager-toolbar,.people-toolbar,.transaction-search-main,.statement-preview-toolbar,.category-filters,.tag-filters)>label:not(.fund-check){display:flex;flex-direction:column;gap:8px;line-height:18px}
+:is(.toolbar,.report-detail-search,.template-manager-toolbar,.people-toolbar,.transaction-search-main,.statement-preview-toolbar,.category-filters,.tag-filters,.journal-search-row,.accounts-home-toolbar,.items-filters,.budget-category-filters)>:is(input:not([type=checkbox],[type=radio],[type=hidden]),select),
+:is(.toolbar,.report-detail-search,.template-manager-toolbar,.people-toolbar,.transaction-search-main,.statement-preview-toolbar,.category-filters,.tag-filters,.journal-search-row,.accounts-home-toolbar,.items-filters,.budget-category-filters)>label>:is(input:not([type=checkbox],[type=radio],[type=hidden]),select,.record-choice,.dialog-select-button){height:var(--control-row-height);min-height:var(--control-row-height);margin-block:0;padding-block:8px;box-sizing:border-box}
+:is(.toolbar,.report-detail-search,.template-manager-toolbar,.people-toolbar,.transaction-search-main,.statement-preview-toolbar,.category-filters,.tag-filters,.journal-search-row,.accounts-home-toolbar,.items-filters,.budget-category-filters)>button{min-height:var(--control-row-height);margin-block:0;flex-shrink:0;white-space:nowrap}
+.report-detail-search{align-items:center}
+.people-toolbar>input{align-self:end}
+:is(.people-toolbar,.items-filters,.tag-filters,.category-filters,.journal-search-row)>label.fund-check{display:flex;flex-direction:row;align-items:center;min-height:var(--control-row-height);gap:8px}
+:is(.people-toolbar,.items-filters,.tag-filters,.category-filters,.journal-search-row)>label.fund-check>input{margin:0}
+.transaction-search-main>button{margin-bottom:0}
+
+@media(max-width:540px){
+  .field-action-row{gap:10px}
+  .field-action-row>label>input,.field-action-row>button{height:44px;min-height:44px}
+  .field-action-row>button{padding-inline:12px}
+  :is(.toolbar,.report-detail-search,.template-manager-toolbar,.people-toolbar,.transaction-search-main,.statement-preview-toolbar,.category-filters,.tag-filters,.journal-search-row,.accounts-home-toolbar,.items-filters,.budget-category-filters){--control-row-height:44px}
+}

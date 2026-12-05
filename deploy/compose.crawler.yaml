@@ -1,0 +1,58 @@
+name: richme
+services:
+  backend:
+    image: richme/backend:${RICHME_IMAGE_TAG:?Set the deployment image tag}
+    build:
+      context: ./current
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${RICHME_VERSION:-0.74.0}
+        GO_IMAGE: ${RICHME_GO_IMAGE:-golang:1.26-alpine}
+        RUNTIME_IMAGE: ${RICHME_RUNTIME_IMAGE:-alpine:3.23}
+    ports:
+      - "127.0.0.1:${RICHME_BACKEND_PORT:-18871}:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      GOMAXPROCS: "2"
+      LEDGER_BACKUP_INTERVAL_HOURS: "24"
+      LEDGER_BACKUP_RETAIN_DAYS: "30"
+      LEDGER_BACKUP_MIN_KEEP: "7"
+      LEDGER_MIN_FREE_MB: "512"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 512m
+    cpus: 2
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  frontend:
+    image: richme/frontend:${RICHME_FRONTEND_IMAGE_TAG:-${RICHME_IMAGE_TAG:?Set the deployment image tag}}
+    build:
+      context: ./current
+      dockerfile: deploy/frontend.Dockerfile
+      args:
+        NGINX_IMAGE: ${RICHME_NGINX_IMAGE:-nginxinc/nginx-unprivileged:stable-alpine}
+    ports:
+      - "${RICHME_FRONTEND_BIND:-0.0.0.0}:${RICHME_FRONTEND_PORT:-18870}:8080"
+    depends_on:
+      backend: {condition: service_healthy}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 64m
+    cpus: 0.5
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}

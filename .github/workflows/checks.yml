@@ -1,0 +1,43 @@
+name: RICHME checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: server-go/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: python3 tools/check-source.py
+      - run: npm ci && npm test
+      - run: for file in web/*.js; do node --check "$file"; done
+      - working-directory: server-go
+        run: |
+          go generate ./internal/ledger
+          git diff --exit-code -- internal/ledger/mcp_operations.json
+          test -z "$(gofmt -l cmd internal)"
+          go test ./...
+          go vet ./...
+          go test -race ./internal/instance ./internal/runtimeconfig ./internal/ledger
+          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - run: docker build -t richme:ci .
+      - run: python3 tools/production-acceptance.py --image richme:ci --output production-checks.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-checks
+          path: production-checks.json
+          retention-days: 7

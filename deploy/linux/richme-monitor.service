@@ -1,0 +1,14 @@
+[Unit]
+Description=Check RICHME database, backups and disk readiness
+After=richme.service
+
+[Service]
+Type=oneshot
+User=richme
+Group=richme
+ExecStart=/opt/richme/ledger healthcheck --url http://127.0.0.1:18770/readyz
+TimeoutStartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

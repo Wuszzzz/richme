@@ -1,0 +1,22 @@
+[Unit]
+Description=RICHME personal ledger
+After=network.target
+
+[Service]
+Type=simple
+User=richme
+Group=richme
+WorkingDirectory=/opt/richme
+ExecStart=/opt/richme/ledger serve --config /etc/richme/config.json
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=25
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/richme
+
+[Install]
+WantedBy=multi-user.target

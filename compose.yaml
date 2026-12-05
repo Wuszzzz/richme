@@ -1,0 +1,30 @@
+services:
+  ledger:
+    image: richme:${RICHME_VERSION:-local}
+    build:
+      context: .
+      args:
+        VERSION: ${RICHME_VERSION:-}
+    ports:
+      - "127.0.0.1:18770:8080"
+    volumes:
+      - ledger-data:/data
+    environment:
+      LEDGER_BACKUP_INTERVAL_HOURS: ${LEDGER_BACKUP_INTERVAL_HOURS:-24}
+      LEDGER_BACKUP_RETAIN_DAYS: ${LEDGER_BACKUP_RETAIN_DAYS:-30}
+      LEDGER_BACKUP_MIN_KEEP: ${LEDGER_BACKUP_MIN_KEEP:-7}
+      LEDGER_MIN_FREE_MB: ${LEDGER_MIN_FREE_MB:-256}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  ledger-data:

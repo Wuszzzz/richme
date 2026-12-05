@@ -1,0 +1,7 @@
+'use strict';
+function bondTradeTotal(kind,price,interest,quantity,fee='0'){
+ const decimal=(value,optional=false)=>{const text=String(value|| (optional?'0':''));if(!/^\d{1,12}(?:\.\d{1,8})?$/.test(text))throw Error('请填写最多8位小数的普通十进制数');const [whole,fraction='']=text.split('.');return BigInt(whole)*100000000n+BigInt(fraction.padEnd(8,'0'))};
+ const p=decimal(price),q=decimal(quantity),i=decimal(interest,true),f=decimal(fee,true);if(p<=0n||q<=0n)throw Error('请填写大于0的价格和数量');if(f%1000000n)throw Error('费用须精确到分');if(kind==='bond_expire'&&i!==0n)throw Error('到期请使用已包含计息的全价');
+ const raw=(p+i)*q+(kind==='bond_buy'?1n:-1n)*f*100000000n;if(raw<=0n)throw Error('实际收付金额须大于0');const cents=(raw+50000000000000n)/100000000000000n;if(cents<=0n||cents>100000000000000n)throw Error('实际收付金额超出有效范围');return (cents/100n)+'.'+String(cents%100n).padStart(2,'0');
+}
+function bindBondTrade(form){const f=form.elements,kind=f.kind?.value;if(!['bond_buy','bond_sell','bond_cash','bond_expire'].includes(kind))return;const output=form.querySelector('#bondAmountPreview');if(!output)return;const update=()=>{try{const amount=bondTradeTotal(kind,f.price.value,f.interest?.value||'0',f.quantity.value,f.fee?.value||'0');output.textContent='预计'+(kind==='bond_buy'?'支出':'收到')+'金额：'+amount+'。按实际成交信息填写，保存时再次核对。'}catch(e){output.textContent='金额核对：'+e.message}};for(const key of ['price','interest','quantity','fee'])f[key]?.addEventListener('input',update);update()}

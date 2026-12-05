@@ -1,0 +1,23 @@
+# Use with compose.yaml after configuring the user's external repository.
+# Run this job from a host timer; it does not run until explicitly selected.
+services:
+  offsite:
+    image: restic/restic:0.18.1
+    profiles: [offsite]
+    entrypoint: [/bin/sh, /opt/richme/backup-offsite.sh]
+    environment:
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:?Set the external restic repository}
+      RESTIC_PASSWORD_FILE: /run/secrets/restic_password
+      RICHME_BACKUP_SOURCE: /data/backups
+      RICHME_BACKUP_HOST: ${RICHME_BACKUP_HOST:-richme-production}
+    volumes:
+      - ledger-data:/data:ro
+      - ./deploy/linux/backup-offsite.sh:/opt/richme/backup-offsite.sh:ro
+    secrets: [restic_password]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+secrets:
+  restic_password:
+    file: ${RESTIC_PASSWORD_FILE:?Set a private restic password file}
