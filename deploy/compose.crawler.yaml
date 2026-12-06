@@ -13,6 +13,7 @@ services:
       - "127.0.0.1:${RICHME_BACKEND_PORT:-18871}:8080"
     volumes:
       - ./data:/data
+      - ${RICHME_ACCOUNT_ICONS_DIR:-./current/web/assets/pixiu}:/app/web/assets/pixiu:ro
     environment:
       GOMAXPROCS: "2"
       LEDGER_BACKUP_INTERVAL_HOURS: "24"
@@ -41,6 +42,8 @@ services:
         NGINX_IMAGE: ${RICHME_NGINX_IMAGE:-nginxinc/nginx-unprivileged:stable-alpine}
     ports:
       - "${RICHME_FRONTEND_BIND:-0.0.0.0}:${RICHME_FRONTEND_PORT:-18870}:8080"
+    volumes:
+      - ${RICHME_ACCOUNT_ICONS_DIR:-./current/web/assets/pixiu}:/usr/share/nginx/html/assets/pixiu:ro
     depends_on:
       backend: {condition: service_healthy}
     restart: unless-stopped
