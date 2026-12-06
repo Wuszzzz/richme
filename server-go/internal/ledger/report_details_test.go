@@ -23,6 +23,10 @@ func TestReportDetailsAuthorizationAndValidation(t *testing.T) {
 		c.request("POST", "/api/users", cred(name), 201)
 	}
 	book := c.request("POST", "/api/full/books", map[string]any{"name": "报表", "currency": "CNY"}, 201)["id"].(string)
+	features := c.request("GET", "/api/books/"+book+"/native/workflows", nil, 200)["features"].(map[string]any)
+	if features["planned_assets"] != true {
+		t.Fatal("planned asset report capability missing", features)
+	}
 	base := "/api/books/" + book + "/native/reports/details"
 	c.request("PUT", "/api/books/"+book+"/members", map[string]any{"username": "viewer", "role": "viewer"}, 200)
 	for _, who := range []string{"", "viewer", "outside"} {
@@ -41,6 +45,7 @@ func TestReportDetailsAuthorizationAndValidation(t *testing.T) {
 		}
 		reader.request("POST", "/api/books/"+book+"/native/reports/query", map[string]any{"start": "2025-01-01", "end": "2025-01-31", "subject_type": 2, "group": "top_category", "summary_only": true, "export": true}, status)
 		reader.request("GET", "/api/books/"+book+"/native/reports/assets?date=2025-01-01", nil, status)
+		reader.request("GET", "/api/books/"+book+"/native/reports/assets?date=2025-01-01&include_plans=1", nil, status)
 		reader.request("POST", "/api/books/"+book+"/native/security-fee-preview", map[string]any{"kind": "income"}, map[bool]int{true: 400, false: status}[status == 200])
 		reader.request("GET", "/api/books/"+book+"/native/reports/item-movements", nil, status)
 		reader.request("GET", "/api/books/"+book+"/native/reports/cash-balances?date=2025-01-01", nil, status)
@@ -57,4 +62,5 @@ func TestReportDetailsAuthorizationAndValidation(t *testing.T) {
 	c.request("POST", "/api/books/"+book+"/native/reports/query", map[string]any{"start": "2025-01-01", "end": "2025-01-31", "subject_type": 2, "group": "top_category", "etag": "stale"}, 409)
 	c.request("GET", "/api/books/"+book+"/native/reports/assets?date=invalid", nil, 400)
 	c.request("GET", "/api/books/"+book+"/native/reports/assets?date=2099-01-01", nil, 400)
+	c.request("GET", "/api/books/"+book+"/native/reports/assets?date=2025-01-01&include_plans=invalid", nil, 400)
 }

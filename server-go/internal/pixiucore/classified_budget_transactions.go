@@ -14,15 +14,17 @@ type BudgetTransactionQuery struct {
 	Export         bool
 }
 type BudgetTransactionResult struct {
-	Rows     []map[string]any `json:"rows"`
-	Total    int              `json:"total"`
-	Income   float64          `json:"income"`
-	Expense  float64          `json:"expense"`
-	Limit    int              `json:"limit"`
-	Offset   int              `json:"offset"`
-	Start    string           `json:"start"`
-	End      string           `json:"end"`
-	Currency string           `json:"currency"`
+	Rows           []map[string]any `json:"rows"`
+	Total          int              `json:"total"`
+	Income         float64          `json:"income"`
+	Expense        float64          `json:"expense"`
+	Limit          int              `json:"limit"`
+	Offset         int              `json:"offset"`
+	Start          string           `json:"start"`
+	End            string           `json:"end"`
+	Currency       string           `json:"currency"`
+	UnknownIncome  int              `json:"unknown_income"`
+	UnknownExpense int              `json:"unknown_expense"`
 }
 
 func (s *Store) ClassifiedBudgetTransactions(ctx context.Context, id string, q BudgetTransactionQuery) (BudgetTransactionResult, error) {
@@ -94,8 +96,14 @@ func (s *Store) ClassifiedBudgetTransactions(ctx context.Context, id string, q B
 		}
 		filtered = append(filtered, r)
 		if kind == 1 {
+			if r["Amount"] == nil {
+				out.UnknownIncome++
+			}
 			out.Income += number(r["Amount"])
 		} else {
+			if r["Amount"] == nil {
+				out.UnknownExpense++
+			}
 			out.Expense += number(r["Amount"])
 		}
 	}
@@ -211,6 +219,7 @@ func (s *Store) SaveBudgetPreference(ctx context.Context, v BudgetPreference, ac
 }
 func classifiedBudgetProgress(d ClassifiedBudgetDetail) map[string]any {
 	total, actual, measure := d.ExpenseBudget, d.ExpenseActual, "expense"
+	unknown := d.UnknownExpense
 	expense := false
 	for _, c := range d.Plan.Categories {
 		if c.Type == 2 && (c.Amount != nil || c.Budget > 0) {
@@ -218,7 +227,8 @@ func classifiedBudgetProgress(d ClassifiedBudgetDetail) map[string]any {
 		}
 	}
 	if !expense {
+		unknown = d.UnknownIncome
 		total, actual, measure = d.IncomeBudget, d.IncomeActual, "income"
 	}
-	return map[string]any{"configured": d.Configured && d.Active, "source": "classified", "id": d.Plan.ID, "name": d.Plan.Name, "measure": measure, "total": total, "base_amount": total, "carry": 0, "spent": actual, "remaining": round2(total - actual), "start": d.Start, "end": d.End}
+	return map[string]any{"configured": d.Configured && d.Active, "source": "classified", "id": d.Plan.ID, "name": d.Plan.Name, "measure": measure, "total": total, "base_amount": total, "carry": 0, "spent": (reportAggregate{Known: actual, Missing: unknown}).value(), "remaining": (reportAggregate{Known: total - actual, Missing: unknown}).value(), "unconverted": unknown, "start": d.Start, "end": d.End}
 }

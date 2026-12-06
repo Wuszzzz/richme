@@ -83,7 +83,7 @@ func (s *Store) CashflowReport(ctx context.Context, q CashflowQuery) (CashflowRe
 		return out, e
 	}
 	defer tx.Rollback()
-	accounts, e := queryTx(tx, "SELECT a.AccountID,a.AccountName,a.AccountTypeID,a.Currency,c.RMBPrice FROM Account a LEFT JOIN Currency c ON c.EnAbbr=a.Currency WHERE a.isDeleted=0 AND a.AccountTypeID IN (1,2,3,8,10,14,21,24,66) ORDER BY a.AccountName,a.AccountID")
+	accounts, e := queryTx(tx, "SELECT a.AccountID,a.AccountName,a.AccountTypeID,a.Currency,c.RMBPrice FROM Account a LEFT JOIN Currency c ON c.EnAbbr=a.Currency WHERE a.isDeleted=0 AND a.AccountTypeID IN (1,2,3,8,10,14,15,20,21,24,66) ORDER BY a.AccountName,a.AccountID")
 	if e != nil {
 		return out, e
 	}

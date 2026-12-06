@@ -370,6 +370,9 @@ func (s *Server) deliverPendingPush(ctx context.Context, d pushDelivery, today s
 	}
 	pending := []pushReceipt{}
 	for _, row := range data.Rows {
+		if remind, ok := row["remind_date"].(string); ok && remind > today {
+			continue
+		}
 		phase := "upcoming"
 		if fmt.Sprint(row["due_date"]) <= today {
 			phase = "due"

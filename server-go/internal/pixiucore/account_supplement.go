@@ -20,6 +20,13 @@ func (s *Store) AccountSupplement(ctx context.Context, id string) (map[string]an
 		return nil, e
 	}
 	out := map[string]any{"account_id": id, "currency": cur, "holdings": []map[string]any{}, "config": nil, "cash_account_id": ""}
+	if kind == 19 {
+		plans, e := accountAmortizationsTx(tx, id)
+		if e != nil {
+			return nil, e
+		}
+		out["amortizations"] = plans
+	}
 	table := map[int]string{3: "CreditCard", 5: "Regular", 6: "Debt", 13: "Insure", 15: "BankFinanc", 17: "Debt", 20: "MoneyFund", 24: "AccountFutures"}[kind]
 	if table != "" {
 		rows, e := queryTx(tx, "SELECT * FROM "+Ident(table)+" WHERE AccountID=? AND isDeleted=0 ORDER BY rowid DESC LIMIT 1", id)
@@ -67,14 +74,8 @@ func (s *Store) AccountSupplement(ctx context.Context, id string) (map[string]an
 			out["cash_account_id"] = c.Cash
 		}
 
-	case 20:
-		rows, e := queryTx(tx, `SELECT d.FundID AS object_id,f.FundCode AS code,f.FundName AS name,SUM(CASE t.TranstypeID WHEN 73 THEN d.Amount WHEN 74 THEN -d.Amount WHEN 775 THEN CASE WHEN d.BuyAgain=1 THEN d.Amount ELSE 0 END ELSE 0 END) AS principal,SUM(CASE WHEN t.TranstypeID=775 THEN d.Amount ELSE 0 END) AS income FROM TransMoneyFund d JOIN Trans t ON t.TransID=d.TransID LEFT JOIN Fund f ON f.FundID=d.FundID WHERE d.MoneyFundAccountID=? AND d.isDeleted=0 AND t.isDeleted=0 GROUP BY d.FundID ORDER BY f.FundCode,d.FundID`, id)
-		if e != nil {
-			return nil, e
-		}
-		out["holdings"] = rows
-	case 15:
-		rows, e := queryTx(tx, `SELECT d.BankProductID AS object_id,p.BankProductCode AS code,p.BankProductName AS name,SUM(CASE t.TranstypeID WHEN 78 THEN d.Amount WHEN 58 THEN -d.Amount ELSE 0 END) AS principal,SUM(d.Interest) AS income FROM TransBankFinanc d JOIN Trans t ON t.TransID=d.TransID LEFT JOIN BankProduct p ON p.BankProductID=d.BankProductID WHERE d.BankFinancAccountID=? AND d.isDeleted=0 AND t.isDeleted=0 GROUP BY d.BankProductID ORDER BY p.BankProductCode,d.BankProductID`, id)
+	case 15, 20:
+		rows, e := wealthPositionsTx(tx, id, kind, false)
 		if e != nil {
 			return nil, e
 		}
@@ -132,6 +133,19 @@ func (s *Store) AccountSupplement(ctx context.Context, id string) (map[string]an
 				r["next_date"] = addMonthsClamped(first, completed).Format("2006-01-02")
 			}
 			r["remaining_principal"] = round2(number(r["Amount"]) - round2(number(r["Amount"])/float64(periods))*float64(completed))
+			plan, err := installmentPlanTx(tx, stringsTrim(r["CreditCardInstallmentID"]))
+			if err != nil {
+				return nil, err
+			}
+			if plan != nil {
+				r["remainder"] = plan.Remainder
+				r["plan"] = plan
+				var posted float64
+				if e = tx.QueryRow("SELECT COALESCE(SUM(d.AmountOut),0) FROM TransInstallment d JOIN Trans t ON t.TransID=d.TransID WHERE d.CreditCardInstallmentID=? AND d.isDeleted=0 AND t.isDeleted=0 AND t.TranstypeID=772", r["CreditCardInstallmentID"]).Scan(&posted); e != nil {
+					return nil, e
+				}
+				r["remaining_principal"] = round2(number(r["Amount"]) - posted)
+			}
 			if completed >= periods {
 				r["remaining_principal"] = 0.0
 			}

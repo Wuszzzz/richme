@@ -31,32 +31,35 @@ type ClassifiedBudget struct {
 	RequestID   string           `json:"request_id,omitempty"`
 }
 type BudgetCategory struct {
-	ID        string   `json:"id"`
-	Name      string   `json:"name"`
-	Parent    string   `json:"parent"`
-	Type      int      `json:"type"`
-	Icon      string   `json:"icon"`
-	Remark    string   `json:"remark"`
-	Selected  bool     `json:"selected"`
-	Depth     int      `json:"depth"`
-	Amount    *float64 `json:"amount"`
-	Budget    float64  `json:"budget"`
-	Actual    float64  `json:"actual"`
-	Remaining float64  `json:"remaining"`
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Parent      string   `json:"parent"`
+	Type        int      `json:"type"`
+	Icon        string   `json:"icon"`
+	Remark      string   `json:"remark"`
+	Selected    bool     `json:"selected"`
+	Depth       int      `json:"depth"`
+	Amount      *float64 `json:"amount"`
+	Budget      float64  `json:"budget"`
+	Actual      float64  `json:"actual"`
+	Remaining   float64  `json:"remaining"`
+	Unconverted int      `json:"unconverted"`
 }
 type ClassifiedBudgetDetail struct {
-	Plan          ClassifiedBudget `json:"plan"`
-	Date          string           `json:"date"`
-	Start         string           `json:"start"`
-	End           string           `json:"end"`
-	Currency      string           `json:"currency"`
-	Active        bool             `json:"active"`
-	Configured    bool             `json:"configured"`
-	IncomeBudget  float64          `json:"income_budget"`
-	IncomeActual  float64          `json:"income_actual"`
-	ExpenseBudget float64          `json:"expense_budget"`
-	ExpenseActual float64          `json:"expense_actual"`
-	Warnings      []string         `json:"warnings"`
+	Plan           ClassifiedBudget `json:"plan"`
+	Date           string           `json:"date"`
+	Start          string           `json:"start"`
+	End            string           `json:"end"`
+	Currency       string           `json:"currency"`
+	Active         bool             `json:"active"`
+	Configured     bool             `json:"configured"`
+	IncomeBudget   float64          `json:"income_budget"`
+	IncomeActual   float64          `json:"income_actual"`
+	ExpenseBudget  float64          `json:"expense_budget"`
+	ExpenseActual  float64          `json:"expense_actual"`
+	Warnings       []string         `json:"warnings"`
+	UnknownIncome  int              `json:"unknown_income"`
+	UnknownExpense int              `json:"unknown_expense"`
 }
 
 func classifiedBudgetConfigTx(tx *sql.Tx, id string) (ClassifiedBudget, error) {
@@ -291,10 +294,16 @@ func classifiedBudgetDetailTx(tx *sql.Tx, id, at, sourceStart, sourceEnd string)
 			amount := number(r["Amount"])
 			for _, key := range path {
 				if node := nodes[key]; node != nil && node.Type == kind {
+					if r["Amount"] == nil {
+						node.Unconverted++
+					}
 					node.Actual += amount
 				}
 			}
 			if selected["SUBJECT0000000000000000000000000"] && kind == 2 {
+				if r["Amount"] == nil {
+					nodes["SUBJECT0000000000000000000000000"].Unconverted++
+				}
 				nodes["SUBJECT0000000000000000000000000"].Actual += amount
 			}
 		}
@@ -353,14 +362,17 @@ func classifiedBudgetDetailTx(tx *sql.Tx, id, at, sourceStart, sourceEnd string)
 			continue
 		}
 		if node.Type == 1 {
+			out.UnknownIncome += node.Unconverted
 			out.IncomeBudget += node.Budget
 			out.IncomeActual += node.Actual
 		} else {
+			out.UnknownExpense += node.Unconverted
 			out.ExpenseBudget += node.Budget
 			out.ExpenseActual += node.Actual
 		}
 	}
 	if node := nodes["SUBJECT0000000000000000000000000000"]; node != nil {
+		out.UnknownExpense = node.Unconverted
 		out.ExpenseBudget = node.Budget
 		out.ExpenseActual = node.Actual
 	}

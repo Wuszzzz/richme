@@ -69,6 +69,9 @@ type Server struct {
 	nativeStores        map[string]*pixiucore.Store
 	fundDirectory       fundDirectoryCache
 	fundDirectorySource pixiucore.FundDirectorySource
+	fundNAVSource       pixiucore.NAVSource
+	fundMarket          fundMarketCache
+	fundMarketSource    pixiucore.FundMarketSource
 }
 type identity struct {
 	ID, Name string
@@ -211,6 +214,8 @@ func (s *Server) Handler() http.Handler {
 	s.registerClassifiedBudgets(m)
 	s.registerProduct(m)
 	s.registerSchedules(m)
+	s.registerInstallmentPlans(m)
+	s.registerAmortization(m)
 	s.registerNative(m)
 	s.registerMCPAccess(m)
 	m.HandleFunc("POST /api/books", s.protected(s.createBook))

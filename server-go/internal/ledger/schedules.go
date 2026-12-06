@@ -11,11 +11,29 @@ import (
 func (s *Server) registerSchedules(m *http.ServeMux) {
 	m.HandleFunc("GET /api/books/{book}/native/schedules", s.protected(s.nativeSchedules))
 	m.HandleFunc("POST /api/books/{book}/native/schedules", s.protected(s.nativeSaveSchedule))
+	m.HandleFunc("POST /api/books/{book}/native/schedules/preview", s.protected(s.nativeSchedulePreview))
 	m.HandleFunc("PUT /api/books/{book}/native/schedules/{key}", s.protected(s.nativeSaveSchedule))
 	m.HandleFunc("DELETE /api/books/{book}/native/schedules/{key}", s.protected(s.nativeDeleteSchedule))
 	m.HandleFunc("POST /api/books/{book}/native/schedules/{key}/execute", s.protected(s.nativeExecuteSchedule))
 	m.HandleFunc("GET /api/books/{book}/native/schedules/{key}", s.protected(s.nativeScheduleDetail))
 	m.HandleFunc("POST /api/books/{book}/native/schedules/{key}/undo", s.protected(s.nativeUndoSchedule))
+}
+func (s *Server) nativeSchedulePreview(w http.ResponseWriter, r *http.Request, u *identity) {
+	store := s.productStore(w, r, u, false)
+	if store == nil {
+		return
+	}
+	var q pixiucore.SchedulePreviewQuery
+	if !decode(w, r, &q) {
+		return
+	}
+	out, e := store.PreviewSchedule(r.Context(), q, u.ID)
+	if e != nil {
+		depositError(w, e)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	response(w, 200, out)
 }
 func (s *Server) nativeSchedules(w http.ResponseWriter, r *http.Request, u *identity) {
 	if !authorize(w, s.DB, r.PathValue("book"), u, "") {
@@ -88,12 +106,12 @@ func (s *Server) nativeExecuteSchedule(w http.ResponseWriter, r *http.Request, u
 		return
 	}
 	loc, _ := time.LoadLocation("Asia/Shanghai")
-	id, e := store.ExecuteScheduleConfirmed(r.Context(), r.PathValue("key"), u.ID, time.Now().In(loc).Format("2006-01-02"), confirmation)
+	result, e := store.ExecuteScheduleBatchConfirmed(r.Context(), r.PathValue("key"), u.ID, time.Now().In(loc).Format("2006-01-02"), confirmation)
 	if e != nil {
 		depositError(w, e)
 		return
 	}
-	response(w, 201, map[string]string{"id": id})
+	response(w, 201, result)
 }
 
 func (s *Server) nativeScheduleDetail(w http.ResponseWriter, r *http.Request, u *identity) {
@@ -180,6 +198,8 @@ func (s *Server) runDueSchedules(ctx context.Context, today string) {
 					_, e = store.ExecuteSubscription(ctx, task.Key, task.Actor, today)
 				case "deposit":
 					_, e = store.ExecuteAutomaticDeposit(ctx, task.Key, task.Actor, today)
+				case "installment":
+					_, e = store.ExecuteAutomaticInstallment(ctx, task.Key, task.Actor, today)
 				}
 				if e != nil {
 					log.Printf("automation %s in %s failed: %v", task.Key, bid, e)

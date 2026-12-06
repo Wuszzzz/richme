@@ -83,6 +83,7 @@ func (s *Server) registerProduct(m *http.ServeMux) {
 	m.HandleFunc("GET /api/books/{book}/native/sync/snapshot", s.protected(s.productSyncSnapshot))
 	m.HandleFunc("GET /api/books/{book}/native/sync/changes", s.protected(s.productSyncChanges))
 	m.HandleFunc("POST /api/books/{book}/native/plans/{key}/convert", s.protected(s.productConvertPlan))
+	m.HandleFunc("POST /api/books/{book}/native/plans/{key}/preview", s.protected(s.productPreviewPlan))
 	m.HandleFunc("GET /api/books/{book}/native/notifications", s.protected(s.productNotifications))
 	m.HandleFunc("GET /api/books/{book}/native/refund-sources", s.protected(s.productRefundSources))
 	m.HandleFunc("GET /api/books/{book}/native/notifications/workspace", s.protected(s.productNotificationWorkspace))
@@ -267,12 +268,29 @@ func (s *Server) productConvertPlan(w http.ResponseWriter, r *http.Request, u *i
 	if store == nil {
 		return
 	}
-	ids, e := store.ConvertLegacyPlan(r.Context(), r.PathValue("key"), u.ID)
+	var q pixiucore.LegacyPlanConversion
+	if r.ContentLength != 0 && !decode(w, r, &q) {
+		return
+	}
+	ids, e := store.ConvertLegacyPlanConfirmed(r.Context(), r.PathValue("key"), u.ID, q)
 	if e != nil {
-		problem(w, 400, e.Error())
+		depositError(w, e)
 		return
 	}
 	response(w, 200, map[string]any{"ids": ids})
+}
+func (s *Server) productPreviewPlan(w http.ResponseWriter, r *http.Request, u *identity) {
+	store := s.productStore(w, r, u, false)
+	if store == nil {
+		return
+	}
+	out, e := store.PreviewLegacyPlan(r.Context(), r.PathValue("key"), u.ID)
+	if e != nil {
+		depositError(w, e)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	response(w, 200, out)
 }
 func (s *Server) productNotifications(w http.ResponseWriter, r *http.Request, u *identity) {
 	store := s.productStore(w, r, u, false)

@@ -180,6 +180,7 @@ func readOperationTx(tx *sql.Tx, tid string) (map[string]any, error) {
 		copyText("object_id", "BankProductID")
 		num("amount", "Amount", false)
 		num("interest", "Interest", false)
+		op["reinvest"] = parseInt(d["BuyAgain"]) == 1
 	case "TransInsure":
 		copyText("account_id", "InsureAccountID")
 		copyText("to_account_id", "AccountID")
@@ -216,6 +217,12 @@ func readOperationTx(tx *sql.Tx, tid string) (map[string]any, error) {
 		num("amount", "Balance", false)
 	case "TransAdjustHold":
 		op["kind"] = "holding_adjust"
+		if parseInt(d["AccountTypeID"]) == 15 {
+			op["kind"] = "wealth_adjust"
+		}
+		if parseInt(d["AccountTypeID"]) == 20 {
+			op["kind"] = "money_adjust"
+		}
 		copyText("object_id", "ObjectID")
 		copyText("fund_id", "ObjectID")
 		num("quantity", "NewQuantity", false)
@@ -297,6 +304,16 @@ func readOperationTx(tx *sql.Tx, tid string) (map[string]any, error) {
 		op["periods"] = c["Period"]
 		op["first_date"] = c["FirstRecordedDate"]
 		op["fee"] = fmt.Sprintf("%.2f", number(c["FeeAmount"]))
+		var body string
+		if tx.QueryRow("SELECT body FROM _ledger_installment_options WHERE contract_id=?", c["CreditCardInstallmentID"]).Scan(&body) == nil {
+			var terms installmentTerms
+			if err := json.Unmarshal([]byte(body), &terms); err != nil {
+				return nil, err
+			}
+			op["amount"], op["periods"], op["first_date"] = terms.Amount, terms.Periods, terms.FirstDate
+			op["fee"], op["fee_mode"], op["fee_rate"] = terms.Fee, terms.FeeMode, terms.FeeRate
+			op["interest"], op["interest_mode"], op["installment_remainder"] = terms.Interest, terms.InterestMode, terms.Remainder
+		}
 	}
 	if kind == "regular_rollover" {
 		var interest float64

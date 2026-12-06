@@ -31,7 +31,7 @@
 .institution-trigger>span:last-child { color: #9eabc0; }
 .account-balance-section { border-top: 1px solid #edf0f5; margin: 5px 0 22px; padding-top: 19px; }
 .account-balance-section h3 { margin: 0 0 17px; font-size: 13px; font-weight: 550; color: #525e72; }
-.account-form-help { color: #98a2b1; font-size: 11px; line-height: 1.7; margin: -4px 0 0; }
+.account-form-help { color: var(--muted); font-size: 12px; line-height: 1.8; margin: 10px 0 0; overflow-wrap:anywhere; }
 .account-optional-fields { margin-top: 18px; }
 .account-optional-fields[open]>summary { margin-bottom: 17px; }
 .institution-picker { width: min(540px, calc(100vw - 28px)); }
@@ -58,10 +58,11 @@
 .account-create-dialog { width:min(720px,calc(100vw - 28px)); max-height:90dvh; overflow:auto; border:0; border-radius:20px; padding:24px; box-shadow:0 24px 90px #27344b40; }
 .account-create-dialog::backdrop { background:#1a294c55; backdrop-filter:blur(3px); }
 .account-create-dialog.account-setup-dialog { width:min(560px,calc(100vw - 28px)); }
+.account-create-dialog:not(.account-type-picker-dialog)>.picker-heading { position:sticky; top:-24px; z-index:3; margin:-24px -24px 20px; padding:20px 24px 16px; background:var(--surface); border-bottom:1px solid var(--line); }
 .account-create-error { color:var(--red,#c84252); font-size:13px; line-height:1.6; white-space:pre-wrap; }
 .account-create-error:empty { display:none; }
-.account-create-form .modal-buttons { position:sticky; bottom:-24px; background:#fff; padding:18px 0; z-index:2; }
-@media(max-width:760px) { .account-create-dialog { padding:20px; max-height:90dvh; } .account-create-form .modal-buttons { bottom:-20px; } }
+.account-create-form .modal-buttons { position:sticky; bottom:-24px; background:var(--surface); padding:18px 0; z-index:2; }
+@media(max-width:760px) { .account-create-dialog { padding:20px; max-height:90dvh; } .account-create-form .modal-buttons { bottom:-20px; } .account-create-dialog:not(.account-type-picker-dialog)>.picker-heading { top:-20px; margin:-20px -20px 20px; padding:18px 20px 16px; } }
 
 .basic-account-tags { margin:16px 0; }
 .basic-account-tags>label { display:block; margin-bottom:8px; }

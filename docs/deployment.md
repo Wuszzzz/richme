@@ -26,7 +26,7 @@ richme.example.com {
 ## Docker 单容器
 
 ```sh
-docker build --build-arg VERSION=0.74.0 -t richme:0.74.0 .
+docker build --build-arg VERSION=0.75.0 -t richme:0.75.0 .
 docker volume create richme-data
 docker run -d --name richme \
   -p 127.0.0.1:18770:8080 \
@@ -34,7 +34,7 @@ docker run -d --name richme \
   --restart unless-stopped \
   --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   --security-opt no-new-privileges:true \
-  richme:0.74.0
+  richme:0.75.0
 ```
 
 ## Linux 发行包，无需 Docker
@@ -44,8 +44,8 @@ docker run -d --name richme \
 在具备 Docker Buildx 及相应构建平台的机器上：
 
 ```sh
-./tools/package-linux.sh linux/amd64 0.74.0
-./tools/package-linux.sh linux/arm64 0.74.0
+./tools/package-linux.sh linux/amd64 0.75.0
+./tools/package-linux.sh linux/arm64 0.75.0
 ```
 
 发行包和 SHA256 校验文件生成到 `dist/`。打包只包含白名单源文件，不包含本机数据库、账号、临时令牌或工具链缓存。打包在构建机架构上运行 Go 编译器；跨架构时自动使用 Zig 编译 SQLite，无需通过 CPU 模拟器运行 Go 编译器。
@@ -53,7 +53,7 @@ docker run -d --name richme \
 解压后可以直接运行：
 
 ```sh
-tar -xzf richme-0.74.0-linux-amd64.tar.gz -C /你自己的空目录
+tar -xzf richme-0.75.0-linux-amd64.tar.gz -C /你自己的空目录
 cd /你自己的空目录
 ./bin/ledger init --config ./richme.json \
   --data-dir ./data --web-dir ./web \

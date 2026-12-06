@@ -6,7 +6,7 @@ services:
       context: ./current
       dockerfile: Dockerfile
       args:
-        VERSION: ${RICHME_VERSION:-0.74.0}
+        VERSION: ${RICHME_VERSION:-0.75.0}
         GO_IMAGE: ${RICHME_GO_IMAGE:-golang:1.26-alpine}
         RUNTIME_IMAGE: ${RICHME_RUNTIME_IMAGE:-alpine:3.23}
     ports:

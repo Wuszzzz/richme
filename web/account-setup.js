@@ -2,23 +2,59 @@
 
 const simpleAccountTypes = new Set([1, 2, 3, 21]);
 
-function showAccountTypePicker() {
-  if (!writable()) return notice('当前账本权限为只读');
-  const common = [2, 1, 3, 21];
-  const descriptions = {2:'储蓄卡、工资卡', 1:'钱包、备用现金', 3:'信用卡与待还款', 21:'微信、支付宝等'};
-  const types = (state.refs.AccountType || []).filter(t => t.AccountTypeID > 0);
-  const choice = t => `<button type="button" class="account-type-choice" data-create-account-type="${t.AccountTypeID}"><span class="account-type-symbol">${accountLogo({AccountTypeID:t.AccountTypeID})}</span><span><b>${esc(t.AccountTypeName)}</b><small>${esc(descriptions[t.AccountTypeID] || '管理' + t.AccountTypeName + '账户')}</small></span><span class="account-type-arrow">›</span></button>`;
-  dialog('添加账户', '<p class="account-form-intro">选择你要记录的账户类型</p><div class="account-type-grid">' + common.map(id => types.find(t => t.AccountTypeID === id)).filter(Boolean).map(choice).join('') + '</div><details class="other-account-types"><summary>投资、借贷与其他账户</summary><div class="account-type-grid">' + types.filter(t => !common.includes(t.AccountTypeID)).map(choice).join('') + '</div></details>', async () => {});
-  $('#modal').classList.add('account-setup-dialog');
-  $('.modal-buttons').innerHTML = '<button type="button" id="cancelAccountTypes">取消</button>';
-  $('#cancelAccountTypes').onclick = () => $('#modal').close();
-  $('#modalForm').onsubmit = e => e.preventDefault();
-  document.querySelectorAll('[data-create-account-type]').forEach(button => button.onclick = () => {
-    const type = Number(button.dataset.createAccountType);
-    if (simpleAccountTypes.has(type)) showAccountSetup(null, type).catch(notice);
-    else if(type===13)showInsuranceTypePicker();
-    else catalogForm(state.objects.find(o => o.name === 'Account'), null, {raw:true, defaultType:type}).catch(notice);
-  });
+const accountTypeFamilies=[
+ {key:'common',title:'常用',items:[[1,'现金','现','放在钱包里的现金'],[2,'银行卡','卡','储蓄卡、工资卡'],[3,'信用卡花呗','信','透支消费与待还款'],[21,'网络账户','网','微信零钱、支付宝余额'],[5,'定期存款','定','整存整取等定期存款']]},
+ {key:'debt',title:'债权债务',items:[[6,'借入','借','跟别人借的钱'],[16,'预收款','收','预先收到的款项'],[17,'借出','借','借给别人的钱'],[18,'预付款','付','储值卡、预付消费'],[17,'垫付款','垫','出差垫付、待报销款','advance'],[19,'待摊收支','摊','预缴费用，按期分摊']]},
+ {key:'insurance',title:'保险',items:[[13,'社保','社','五险一金等保障','InsureSocial'],[13,'人身保险','人','寿险、医疗、意外保障','InsurePersonal'],[13,'财产保险','财','车辆、家庭财产保障','InsureProperty'],[13,'投资分红险','投','保费、分红与现金价值','InsureBonus'],[13,'公益保险','益','互助及公益保障','InsurePublic']]},
+ {key:'investment',title:'金融投资',items:[[8,'上市证券','股','A 股、港股、美股'],[10,'开放式基金','基','常见的基金投资'],[20,'货币基金','基','现金管理类基金'],[15,'理财产品','理','银行等机构的理财'],[9,'债券','债','国债及其他债券'],[14,'贵金属','贵','黄金等贵金属投资'],[66,'数字货币','数','加密数字资产'],[24,'期货','期','期货合约与保证金']]},
+ {key:'fixed',title:'固定资产',items:[[7,'贵重资产','房','房产、汽车、商铺等'],[11,'物品','物','按数量管理物品资产']]}
+];
+function accountTypeCanCreate(type){return accountTypeFamilies.some(family=>family.items.some(([id])=>id===Number(type)))}
+function accountTypeGroups(types,{insuranceModels=true}={}){
+ const available=new Map(types.filter(type=>Number(type.AccountTypeID)>0).map(type=>[Number(type.AccountTypeID),type])),groups=[];
+ for(const family of accountTypeFamilies){
+  let items=family.items;if(family.key==='insurance'&&!insuranceModels)items=[[13,'保险','保','人身、财产等保险保障']];
+  const choices=items.filter(([id])=>available.has(id)).map(([id,name,symbol,description,variant=''])=>({id,name,symbol,description,variant,key:id+':'+variant}));
+  if(choices.length)groups.push({...family,items:choices});
+ }
+ return groups;
+}
+function accountTypeBadge(family,symbol){
+ const shapes={common:'<circle cx="26" cy="26" r="25"/>',debt:'<rect x="1" y="1" width="50" height="50" rx="13"/>',insurance:'<path d="M26 1 49 10v20c0 9-12 17-23 22C15 47 3 39 3 30V10Z"/>',investment:'<path d="m26 1 23 13v25L26 52 3 39V14Z"/>',fixed:'<path d="M15 1h22l14 14v22L37 51H15L1 37V15Z"/>',other:'<rect x="1" y="1" width="50" height="50" rx="16"/>'};
+ return '<span class="account-type-badge" aria-hidden="true"><svg viewBox="0 0 52 54" focusable="false">'+shapes[family]+'<text x="26" y="28" text-anchor="middle" dominant-baseline="central">'+esc(symbol)+'</text></svg></span>';
+}
+function renderAccountTypeGroups(types,{insuranceModels=true,prefix='account-type',attribute='data-create-account-type'}={}){
+ return '<div class="account-type-sections">'+accountTypeGroups(types,{insuranceModels}).map(group=>'<section class="account-type-section account-family-'+group.key+'" aria-labelledby="'+esc(prefix+'-'+group.key)+'"><h3 id="'+esc(prefix+'-'+group.key)+'">'+esc(group.title)+'</h3><div class="account-type-tiles">'+group.items.map(item=>'<button type="button" class="account-type-tile" '+attribute+'="'+item.id+'" data-account-type-variant="'+esc(item.variant)+'" aria-label="'+esc(item.name+'，'+item.description)+'">'+accountTypeBadge(group.key,item.symbol)+'<span class="account-type-copy"><b>'+esc(item.name)+'</b><small>'+esc(item.description)+'</small></span></button>').join('')+'</div></section>').join('')+'</div>';
+}
+function accountTypeChoiceName(type,variant=''){
+ return {6:'借入',17:variant==='advance'?'垫付款':'借出',5:'定期存款',11:'物品'}[type];
+}
+async function openAccountTypeChoice(type,variant=''){
+ type=Number(type);if(!accountTypeCanCreate(type))throw Error('该类型暂不支持新建，可继续查看已有账户');
+ if(simpleAccountTypes.has(type))return showAccountSetup(null,type);
+ if(type===13){
+  if(variant==='InsureSocial')return showSocialAccountBatch();
+  const model=insuranceModels.find(([code])=>code===variant)?.[0];
+  if(!model)return showInsuranceTypePicker();
+  const insuranceType=(state.refs.Insuretype||[]).find(row=>row.ModelCode===model);
+  if(!insuranceType)throw Error('保险类别资料未能加载，请刷新账本后重试');
+  return policyAccountForm(null,{InsuretypeID:insuranceType.InsuretypeID},{model});
+ }
+ if(type===10)return editFundAccount(null);
+ return configuredAccountForm(null,type,{typeName:accountTypeChoiceName(type,variant)});
+}
+function showAccountTypePicker(options={}) {
+ if(!writable())return notice('当前账本权限为只读');
+ const context=bookReadContext(),types=(state.refs.AccountType||[]).filter(type=>Number(type.AccountTypeID)>0&&(!options.accountTypes?.length||options.accountTypes.includes(Number(type.AccountTypeID))));
+ dialog(options.title||'选择账户类型',renderAccountTypeGroups(types),async()=>{});
+ $('#modal').classList.add('account-setup-dialog','account-type-picker-dialog');$('#modal').scrollTop=0;
+ const form=$('#modalForm');form.querySelector('.modal-buttons').innerHTML='<button type="button" id="cancelAccountTypes">取消</button>';
+ $('#cancelAccountTypes').onclick=()=>$('#modal').close();form.onsubmit=event=>event.preventDefault();
+ let opening=false;
+ form.querySelectorAll('[data-create-account-type]').forEach(button=>button.onclick=async()=>{
+  if(opening||!context.current()||!form.isConnected)return;opening=true;button.disabled=true;
+  try{await openAccountTypeChoice(Number(button.dataset.createAccountType),button.dataset.accountTypeVariant)}catch(error){if(form.isConnected)$('#modalError').textContent=error.message;else notice(error)}finally{opening=false;if(button.isConnected)button.disabled=false}
+ });
 }
 
 function showInstitutionPicker(type, selected, onPick, origin) {

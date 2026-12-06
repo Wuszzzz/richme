@@ -25,6 +25,7 @@
 | `DELETE /books/{book}/native/transactions/{key}` | 删除受支持的交易；需 `revision` |
 | `GET /books/{book}/native/holdings` | 基金份额、成本、正式净值市值与收益 |
 | `POST /books/{book}/native/funds/{key}/refresh-nav` | 从固定东方财富 HTTPS 来源更新历史公布净值 |
+| `POST /books/{book}/native/funds/{key}/nav-refresh-review` | 获取正式净值差异预览，或按原预览/请求ID确认保存；详见[净值核对](fund-nav-review.md) |
 | `GET /books/{book}/native/export` | 所有者导出账本数据；不含附件、成员和操作历史 |
 
 查询参数：`limit` 为 1–500，`offset`，`search`，`order=字段名`，`desc=1`，`filter.字段名=值`，`start` 和 `end`。`deleted=1` 包含已删除原始表记录。对象和字段使用服务器白名单，不接受任意 SQL。表记录返回 `_revision`，保存时传回；版本过期返回 409。

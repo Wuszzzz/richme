@@ -167,8 +167,8 @@ func (s *Store) SaveConfiguredAccount(ctx context.Context, key, actor string, r 
 		}
 		fields["AccountID"] = key
 		if kind != 13 {
-			if (kind == 9 || kind == 15) && (fields["FundAccountID"] == "" || fields["FundAccountID"] == nil) {
-				return "", errors.New("债券和理财账户需选择外部同币种资金账户")
+			if kind == 9 && (fields["FundAccountID"] == "" || fields["FundAccountID"] == nil) {
+				return "", errors.New("债券账户需选择外部同币种资金账户")
 			}
 			if fields["FundAccountID"] == "" || fields["FundAccountID"] == nil {
 				fields["FundAccountID"] = key
@@ -178,7 +178,7 @@ func (s *Store) SaveConfiguredAccount(ctx context.Context, key, actor string, r 
 				return "", e
 			}
 			cashKind, other, e := account(tx, fmt.Sprint(fields["FundAccountID"]))
-			if e == nil && !containsInt([]int{1, 2, 3, 8, 10, 14, 20, 21, 66}, cashKind) && !(kind == 24 && cashKind == 24) {
+			if e == nil && !containsInt([]int{1, 2, 3, 8, 10, 14, 20, 21, 66}, cashKind) && !(kind == 24 && cashKind == 24) && !(kind == 15 && fields["FundAccountID"] == key) {
 				return "", errors.New("该账户不能作为默认资金账户")
 			}
 			if e != nil || cur != other {

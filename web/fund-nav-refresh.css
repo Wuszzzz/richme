@@ -1,0 +1,20 @@
+:is(#navReviewStop,#navReviewReload,#navReviewDetails,[data-nav-review-detail])[hidden]{display:none!important}
+.nav-review-funds{display:grid;gap:10px;margin:16px 0;max-height:340px;overflow:auto;overscroll-behavior:contain;padding:2px}
+.nav-review-funds>article{padding:14px 16px;border:1px solid var(--line);border-radius:12px;min-width:0;background:var(--surface)}
+.nav-review-funds>article[hidden]{display:none}
+.nav-review-funds .fund-check{margin:0;align-items:flex-start;white-space:normal;line-height:1.6;color:var(--ink)}
+.nav-review-funds .fund-check>input{margin-top:3px;flex:none}
+.nav-review-funds [data-nav-review-status]{margin:7px 0 0 24px;font-size:11px;line-height:1.8;color:var(--muted);overflow-wrap:anywhere}
+.nav-review-funds [data-nav-review-detail]{margin:9px 0 0 24px;font-size:12px;padding:6px 10px}
+#navReviewDetails{margin-top:20px;padding-top:18px;border-top:1px solid var(--line);min-width:0}
+#navReviewDetails[hidden]{display:none}
+#navReviewDetails table{min-width:440px}
+#navReviewDetails .table-wrap{max-width:100%;overflow:auto}
+#navReviewDetails td{font-variant-numeric:tabular-nums}
+.nav-review-toolbar{flex-wrap:wrap;gap:8px}
+.nav-review-toolbar>input{flex:1 1 180px;min-width:140px;max-width:300px}
+@media(max-width:600px){.nav-review-funds>article{padding:12px}.nav-review-toolbar>input{flex-basis:100%;max-width:none;width:100%}.nav-review-toolbar>button{flex:1}.nav-review-funds{max-height:300px}#navReviewDetails .fund-nav-history-heading{flex-wrap:wrap}}
+
+#navReviewDetails>.fund-check{margin:14px 0 12px}
+#modal .nav-review-buttons>button{min-width:76px;min-height:44px;line-height:1.5;white-space:normal;display:flex;align-items:center;justify-content:center}
+@media(max-width:600px){#modal .modal-buttons.nav-review-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#modal .nav-review-buttons>button{width:100%;min-width:0;margin:0}#modal .nav-review-buttons>:is(#navReviewSave,#navReviewReload){grid-column:1/-1}#navReviewDetails table{min-width:360px}#navReviewDetails th,#navReviewDetails td{padding:10px 8px}}

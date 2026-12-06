@@ -24,6 +24,10 @@ func TestInvestmentReportHTTPPermissionsAndValidation(t *testing.T) {
 	query := "?start=2026-01-01&end=2026-01-31"
 	c.request("GET", path+query, nil, 200)
 	c.request("GET", path+"/export"+query, nil, 200)
+	features := c.request("GET", "/api/books/"+book+"/native/workflows", nil, 200)["features"].(map[string]any)
+	if features["amount_investment_reports"] != true {
+		t.Fatal("amount investment report capability missing", features)
+	}
 	for _, name := range []string{"viewer", "outside"} {
 		c.request("POST", "/api/users", cred(name), 201)
 		status := 404
@@ -35,6 +39,10 @@ func TestInvestmentReportHTTPPermissionsAndValidation(t *testing.T) {
 		other.token = other.request("POST", "/api/login", cred(name), 200)["token"].(string)
 		other.request("GET", path+query, nil, status)
 		other.request("GET", path+"/export"+query, nil, status)
+		for _, family := range []string{"wealth", "money"} {
+			other.request("GET", path+query+"&family="+family, nil, status)
+			other.request("GET", path+"/export"+query+"&family="+family, nil, status)
+		}
 	}
 	c.request("GET", path+"?start=invalid&end=2026-01-31", nil, 400)
 	c.request("GET", path+query+"&offset=bad", nil, 400)

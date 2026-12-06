@@ -56,6 +56,13 @@ func (s *Store) accountLedger(ctx context.Context, id string, q Query, export bo
 	if q.Start != "" && !ValidDate(q.Start) || q.End != "" && !ValidDate(q.End) || q.Start != "" && q.End != "" && q.Start > q.End {
 		return result, errors.New("invalid date range")
 	}
+	if len([]rune(q.Search)) > 200 || len(q.Filters["etag"]) > 64 {
+		return result, errors.New("搜索关键词或查询版本无效")
+	}
+	order, e := ledgerQueryOrder(q.Filters["sort"])
+	if e != nil {
+		return result, e
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	tx, e := s.DB.BeginTx(ctx, nil)
@@ -67,7 +74,14 @@ func (s *Store) accountLedger(ctx context.Context, id string, q Query, export bo
 	if e = tx.QueryRowContext(ctx, "SELECT 1 FROM Account WHERE AccountID=? AND isDeleted=0 AND AccountTypeID<>0", id).Scan(&exists); e != nil {
 		return result, errors.New("账户不存在")
 	}
+	scopeCondition, e := transactionReportScope(q.Filters["scope"])
+	if e != nil {
+		return result, e
+	}
 	where := []string{"t.isDeleted=0"}
+	if scopeCondition != "" {
+		where = append(where, scopeCondition)
+	}
 	args := []any{id, id, id, id}
 	if q.Start != "" {
 		where = append(where, "t.TransDate>=?")
@@ -98,7 +112,34 @@ func (s *Store) accountLedger(ctx context.Context, id string, q Query, export bo
 		where = append(where, "t.Status=?")
 		args = append(args, n)
 	}
-	source := `WITH ` + accountFundLinks + `,scope AS (SELECT ? AS id),cash AS (SELECT TransID,SUM(Balance) AS ChangeAmount FROM TransBalanceDetail WHERE AccountID=? GROUP BY TransID),ids AS (SELECT TransID FROM cash UNION SELECT TransID FROM fund_links WHERE AccountID=? UNION SELECT TransID FROM product_links WHERE AccountID=?)
+	if raw := q.Filters["type"]; raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil {
+			return result, errors.New("交易类型无效")
+		}
+		where = append(where, "t.TranstypeID=?")
+		args = append(args, n)
+	}
+	if category := q.Filters["category"]; category != "" {
+		where = append(where, `EXISTS(SELECT 1 FROM TransWithAll x WHERE x.TransID=t.TransID AND x.SubjectID IN (WITH RECURSIVE categories(id) AS (SELECT ? UNION SELECT s.SubjectID FROM Subject s JOIN categories c ON s.SubjectFID=c.id WHERE s.isDeleted=0) SELECT id FROM categories))`)
+		args = append(args, category)
+	}
+	if tag := q.Filters["tag"]; tag != "" {
+		where = append(where, `(instr(','||REPLACE(REPLACE(REPLACE(COALESCE(t.Tags,''),'[',''),']',''),'"','')||',',','||?||',')>0 OR EXISTS(SELECT 1 FROM TransWithAll x WHERE x.TransID=t.TransID AND instr(','||REPLACE(REPLACE(REPLACE(COALESCE(x.Tags,''),'[',''),']',''),'"','')||',',','||?||',')>0))`)
+		args = append(args, tag, tag)
+	}
+	switch q.Filters["cash_flow"] {
+	case "":
+	case "in":
+		where = append(where, "COALESCE(c.ChangeAmount,0)>0")
+	case "out":
+		where = append(where, "COALESCE(c.ChangeAmount,0)<0")
+	case "zero":
+		where = append(where, "COALESCE(c.ChangeAmount,0)=0")
+	default:
+		return result, errors.New("现金变动方向无效")
+	}
+	source := `WITH ` + accountFundLinks + `,scope AS (SELECT ? AS id),cash AS (SELECT TransID,SUM(ROUND(Balance*100))/100.0 AS ChangeAmount FROM TransBalanceDetail WHERE AccountID=? GROUP BY TransID),ids AS (SELECT TransID FROM cash UNION SELECT TransID FROM fund_links WHERE AccountID=? UNION SELECT TransID FROM product_links WHERE AccountID=?)
  SELECT t.TransID,t.TransDate,t.TransTime,t.TranstypeID,t.Remark,t.Tags,t.Status,t.SortID,` + transactionNameSQL + ` AS TranstypeName,` + transactionSubjectSQL + ` AS SubjectID,COALESCE(c.ChangeAmount,0) AS ChangeAmount,COALESCE(v.revision,0) AS _revision,
  (SELECT GROUP_CONCAT(f.FundName,'、') FROM Fund f WHERE EXISTS(SELECT 1 FROM fund_links fl WHERE fl.TransID=t.TransID AND fl.AccountID=scope.id AND fl.FundID=f.FundID)) AS FundNames,
  COALESCE((SELECT Quantity FROM TransOpenFund d WHERE d.TransID=t.TransID AND d.isDeleted=0 LIMIT 1),(SELECT Quantity FROM TransAdjustHold d WHERE d.TransID=t.TransID AND d.AccountTypeID=10 AND d.isDeleted=0 LIMIT 1)) AS Quantity,
@@ -117,6 +158,10 @@ func (s *Store) accountLedger(ctx context.Context, id string, q Query, export bo
 	if e = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM ("+source+")", args...).Scan(&result.Total); e != nil {
 		return result, e
 	}
+	result.ETag, e = ledgerQueryStamp(ctx, tx, id, q, result.Total)
+	if e != nil {
+		return result, e
+	}
 	if export {
 		if result.Total > 100000 {
 			return result, errors.New("交易过多，请缩小日期范围后导出")
@@ -124,7 +169,7 @@ func (s *Store) accountLedger(ctx context.Context, id string, q Query, export bo
 		result.Limit = 100000
 		result.Offset = 0
 	}
-	rows, e := tx.QueryContext(ctx, source+" ORDER BY t.TransDate DESC,t.TransTime DESC,t.SortID DESC,t.TransID DESC LIMIT ? OFFSET ?", append(append([]any{}, args...), result.Limit, result.Offset)...)
+	rows, e := tx.QueryContext(ctx, "SELECT * FROM ("+source+") ORDER BY "+order+" LIMIT ? OFFSET ?", append(append([]any{}, args...), result.Limit, result.Offset)...)
 	if e != nil {
 		return result, e
 	}

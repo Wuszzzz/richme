@@ -110,7 +110,7 @@ func TestBondFaceCompatibilityTwelveRebuildsOnlyViewsAndPreservesTradeAmounts(t 
 	}
 	var value string
 	s.DB.QueryRow("SELECT value FROM _ledger_meta WHERE key='compatibility_version'").Scan(&value)
-	if value != "12" {
+	if value != "13" {
 		t.Fatal(value)
 	}
 }

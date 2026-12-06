@@ -194,8 +194,8 @@ func statementKind(source, value, defaultKind string) (string, error) {
 	family := map[string]map[string]string{
 		"security": {"买入": "security_buy", "股票买入": "security_buy", "证券买入": "security_buy", "卖出": "security_sell", "股票卖出": "security_sell", "证券卖出": "security_sell", "红利": "security_dividend", "股息": "security_dividend", "现金红利": "security_dividend"},
 		"fund":     {"申购": "fund_buy", "认购": "fund_buy", "买入": "fund_buy", "赎回": "fund_sell", "卖出": "fund_sell", "现金红利": "fund_dividend", "分红": "fund_dividend", "红利再投": "fund_reinvest", "红利再投资": "fund_reinvest"},
-		"money":    {"申购": "money_buy", "买入": "money_buy", "赎回": "money_sell", "卖出": "money_sell", "收益": "money_dividend", "分红": "money_dividend"},
-		"wealth":   {"申购": "wealth_buy", "购买": "wealth_buy", "买入": "wealth_buy", "赎回": "wealth_sell", "卖出": "wealth_sell", "收益": "wealth_dividend", "分红": "wealth_dividend"},
+		"money":    {"申购": "money_buy", "买入": "money_buy", "赎回": "money_sell", "卖出": "money_sell", "收益": "money_dividend", "分红": "money_dividend", "红利再投": "money_dividend", "红利再投资": "money_dividend"},
+		"wealth":   {"申购": "wealth_buy", "购买": "wealth_buy", "买入": "wealth_buy", "赎回": "wealth_sell", "卖出": "wealth_sell", "收益": "wealth_dividend", "分红": "wealth_dividend", "红利再投": "wealth_dividend", "红利再投资": "wealth_dividend"},
 	}
 	if kind := family[source][value]; kind != "" {
 		return kind, nil

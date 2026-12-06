@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
-const source=readFileSync(new URL('../web/offline.js',import.meta.url),'utf8');
+const source=readFileSync(new URL('../web/offline-read-cache.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../web/offline.js',import.meta.url),'utf8');
 const localID=()=> 'local:'+randomUUID();
 
 for(const offline of [false,true])test('attachment upload retains its initiating book while waiting for the device queue lock: '+offline,async()=>{
@@ -59,6 +59,11 @@ test('a crash between revision persistence and queue removal keeps the replay bo
  h.storageFail((store,action)=>{if(crash&&store==='pending'&&action==='delete'){crash=false;throw Error('simulated interruption')}});await assert.rejects(h.run('syncPending()'),/simulated interruption/);assert.equal(h.pending()[0].body.revision,1);await h.run('syncPending()');assert.equal(h.pending().length,0);assert.equal([...h.server.values()][0].revision,2);const edits=h.calls.filter(c=>c.method==='PATCH');assert.deepEqual(edits[0].body,edits[1].body);
 });
 
+test('old queued creations without an explicit method can still replay their protected original body',async()=>{
+ const h=harness(),path='/books/A/native/transactions',body={kind:'income',amount:'12.34',request_id:'old'};h.queue('old',path,undefined,body,{attempted:true,local_id:'local:old'});
+ const result=await h.ctx.queueOfflineMutation(path,'POST',body);assert.equal(result.queued,true);assert.equal(h.pending().length,1);assert.equal(h.pending()[0].body.amount,'12.34');await h.ctx.syncPending();assert.equal(h.pending().length,0);assert.equal(h.server.size,1);
+});
+
 test('member edits cause a conflict instead of silently adopting a fresh server version',async()=>{
  const h=harness(),id=localID(),base='/books/A/native/catalog/Crypto';h.queue('create',base,'POST',{fields:{name:'before'}},{local_id:id});await h.run('syncPending()');const serverRow=[...h.server.values()][0];serverRow.fields.name='member change';serverRow.revision=2;h.queue('edit',base+'/'+id,'PATCH',{fields:{name:'offline change'},revision:0});await h.run('syncPending()');assert.equal(h.pending()[0].status,409);assert.equal(serverRow.fields.name,'member change');assert.equal(h.calls.at(-1).body.revision,1);
 });
@@ -90,11 +95,6 @@ test('an already stale queued edit is not rebased onto another successful edit',
  const h=harness(),path='/books/A/native/catalog/Crypto/existing';h.server.set(path,{id:'existing',fields:{name:'before'},revision:5});h.queue('edit',path,'PATCH',{fields:{name:'current draft'},revision:5});h.queue('older',path,'PATCH',{fields:{name:'stale draft'},revision:4});await h.run('syncPending()');assert.equal(h.pending().length,1);assert.equal(h.pending()[0].status,409);assert.equal(h.server.get(path).fields.name,'current draft');assert.equal(h.calls.at(-1).body.revision,4);
 });
 
-test('logout cache cleanup preserves pending ID mappings and removes other private reads',async()=>{
- const h=harness(),id=localID();h.queue('edit','/books/A/native/catalog/Crypto/'+id,'PATCH',{fields:{name:'pending'},revision:0});for(const suffix of ['offline-ids','offline-revisions','/me','/books/A/native/rows/Crypto'])h.records.set('reads:user-A:'+suffix,{key:'user-A:'+suffix,user:'user-A',data:{[id]:suffix==='offline-ids'?'server-1':1}});h.records.set('snapshots:user-A:A',{key:'user-A:A',user:'user-A',data:{private:true}});h.records.set('reads:user-B:/me',{key:'user-B:/me',user:'user-B',data:{}});
- await h.run('clearReadCache()');assert.equal(h.records.has('reads:user-A:offline-ids'),true);assert.equal(h.records.has('reads:user-A:offline-revisions'),true);assert.equal(h.records.has('reads:user-A:/me'),false);assert.equal(h.records.has('snapshots:user-A:A'),false);assert.equal(h.records.has('reads:user-B:/me'),true);
- h.records.delete('pending:user-A:edit');await h.run('clearReadCache()');assert.equal(h.records.has('reads:user-A:offline-ids'),false);assert.equal(h.records.has('reads:user-A:offline-revisions'),false);
-});
 
 test('catalog conflict review shows editable Chinese fields without server metadata',()=>{
  const h=harness();h.ctx.esc=value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;');const html=h.ctx.offlineConflictHTML({body:{fields:{CryptoCode:'000001',CryptoName:'<本机>',CryptoNamePY:'',CryptoMinUnit:6}}},{CryptoCode:'000001',CryptoName:'服务器',CryptoNamePY:'FuWuQi',CryptoMinUnit:8,CloudSign:1,ModifyDate:123,_revision:2});

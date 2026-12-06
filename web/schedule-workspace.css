@@ -1,0 +1,52 @@
+.schedule-filters{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.schedule-filters>input{flex:1 1 260px;min-width:180px}
+.schedule-filters>select{flex:0 1 170px;min-width:140px;width:auto}
+.schedule-filters>:is(input,select){height:42px;margin:0;font-size:13px}
+.schedule-card{min-width:0}
+.schedule-card .life-card-head>div{min-width:0;flex:1}
+.schedule-card h3,.schedule-card .life-card-note{overflow-wrap:anywhere}
+.schedule-card .life-pill{flex:none}
+.schedule-status-due{color:var(--blue);background:var(--canvas)}
+.schedule-status-blocked{color:#b65735;background:#fcf0e8}
+.schedule-status-completed{color:var(--muted)}
+#modal.schedule-editor-dialog{width:min(800px,calc(100vw - 28px))}
+#modal.schedule-editor-dialog :is(.modal-buttons,.schedule-preview-head,.pager,.schedule-template-tags) button{min-height:44px;white-space:normal}
+#modal.schedule-editor-dialog :is(.schedule-include-check,.schedule-weekdays .fund-check){min-height:44px;box-sizing:border-box}
+#modal.schedule-editor-dialog .schedule-preview-panel:has(#schedulePreviewExport:disabled) .schedule-preview-row{opacity:.55}
+.schedule-editor-section{min-width:0;margin:0;padding:0}
+.schedule-editor-section+.schedule-editor-section{border-top:1px solid var(--line);padding-top:20px;margin-top:22px}
+.schedule-editor-section h3{font-size:13px;margin:0 0 15px;font-weight:600}
+#modal.schedule-editor-dialog .form-grid{margin-block:0}
+#modal.schedule-editor-dialog .schedule-editor-section>label{display:grid;gap:12px;line-height:20px;margin:0}
+#modal.schedule-editor-dialog .schedule-editor-section>label>:is(input,select,.dialog-select-button){margin-top:0}
+#modal.schedule-editor-dialog #scheduleFields>label{display:grid;gap:12px;margin:20px 0 0;line-height:20px;min-width:0}
+#modal.schedule-editor-dialog #scheduleFields>label>input{margin-top:0}
+.schedule-editor-note{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.8}
+.schedule-weekdays{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.schedule-weekdays .fund-check{display:flex;align-items:center;gap:7px;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:12px;line-height:20px;cursor:pointer}
+.schedule-weekdays .fund-check:has(input:checked){border-color:var(--blue);background:var(--canvas);color:var(--blue)}
+.schedule-weekdays input{width:15px;height:15px;min-height:0;margin:0;accent-color:var(--blue);flex:none}
+.schedule-template-tags{display:grid;justify-items:start;gap:10px;min-width:0}
+.schedule-template-tags>.record-tags:empty{display:none}
+.schedule-template-tags .record-tags{max-width:100%;margin:0}
+.schedule-include-check{display:flex;align-items:center;gap:8px;margin:0!important;font-size:12px;line-height:20px}
+.schedule-include-check input{width:16px;height:16px;min-height:0;margin:0;flex:none;accent-color:var(--blue)}
+.schedule-save-status{font-size:12px;line-height:1.8;color:var(--muted);margin-top:14px}
+#modal.schedule-editor-dialog .schedule-editor-section [hidden]{display:none!important}
+.schedule-readonly-note{font-size:11px;line-height:1.8;color:var(--muted);margin:12px 0 0}
+.schedule-rule-label{font-size:12px;color:var(--muted)}
+.schedule-preview-panel{margin-top:22px;padding-top:20px;border-top:1px solid var(--line);min-width:0}
+.schedule-preview-panel[hidden]{display:none!important}
+.schedule-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.schedule-preview-head h3{margin:0;font-size:14px}
+.schedule-preview-panel>p{font-size:12px;color:var(--muted);line-height:1.8;overflow-wrap:anywhere}
+.schedule-preview-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.schedule-preview-row>div{min-width:0;overflow-wrap:anywhere}
+.schedule-preview-row>div:last-child{text-align:right}
+.schedule-preview-row small{display:block;margin-top:6px;font-size:11px;line-height:1.7;color:var(--muted)}
+.schedule-preview-row .note{margin-bottom:0}
+#scheduleAssetsOption{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:18px}
+.schedule-run-cards .report-card-heading{gap:12px;flex-wrap:wrap}
+.schedule-run-cards button{min-width:0;overflow-wrap:anywhere}
+html[data-theme=dark] .schedule-status-blocked{color:#efac8f;background:#3c2b25}
+@media(max-width:600px){.schedule-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.schedule-filters>input{grid-column:1/-1;min-width:0}.schedule-filters>select{width:100%;min-width:0;height:44px}.schedule-filters>select:last-child{grid-column:1/-1}.schedule-weekdays{gap:6px}.schedule-weekdays .fund-check{padding:8px;font-size:12px}.schedule-editor-section+.schedule-editor-section{padding-top:18px;margin-top:18px}}

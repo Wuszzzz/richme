@@ -33,58 +33,62 @@ type Split struct {
 	Remark   string   `json:"remark"`
 }
 type Operation struct {
-	securityFeeLegacy bool
-	SecurityFees      *SecurityFeeAmounts `json:"security_fees,omitempty"`
-	SecurityFeeMode   string              `json:"security_fee_mode,omitempty"`
-	ProductRevision   *int64              `json:"product_revision,omitempty"`
-	ProfitTreatment   string              `json:"profit_treatment,omitempty"`
-	Accounts          []AccountAmount     `json:"accounts,omitempty"`
-	Shares            []SharePart         `json:"shares,omitempty"`
-	Receiver          string              `json:"receiver_id,omitempty"`
-	FeeMode           string              `json:"fee_mode,omitempty"`
-	FeeRate           string              `json:"fee_rate,omitempty"`
-	SettlementFee     string              `json:"settlement_fee,omitempty"`
-	AutoFee           bool                `json:"auto_fee,omitempty"`
-	IncludeInReports  *bool               `json:"include_in_reports,omitempty"`
-	IncludeAdjustment bool                `json:"include_adjustment,omitempty"`
-	Kind              string              `json:"kind"`
-	Date              string              `json:"date"`
-	Time              string              `json:"time"`
-	Account           string              `json:"account_id"`
-	ToAccount         string              `json:"to_account_id"`
-	Category          string              `json:"category_id"`
-	Amount            string              `json:"amount"`
-	ToAmount          string              `json:"to_amount"`
-	Fee               string              `json:"fee"`
-	FeeAccount        string              `json:"fee_account_id"`
-	Discount          string              `json:"discount"`
-	Remark            string              `json:"remark"`
-	Tags              []string            `json:"tags"`
-	Original          string              `json:"original_id"`
-	Fund              string              `json:"fund_id"`
-	Quantity          string              `json:"quantity"`
-	Price             string              `json:"price"`
-	Cost              string              `json:"cost"`
-	Splits            []Split             `json:"splits"`
-	RequestID         string              `json:"request_id"`
-	Revision          int64               `json:"revision"`
-	Contract          string              `json:"contract_id,omitempty"`
-	Expiry            string              `json:"expiry_date"`
-	Direction         int                 `json:"direction"`
-	Margin            string              `json:"margin"`
-	Installment       string              `json:"installment_id"`
-	Periods           int                 `json:"periods"`
-	FirstDate         string              `json:"first_date"`
-	Items             []ItemLine          `json:"items"`
-	Event             string              `json:"event_id"`
-	People            []string            `json:"people"`
-	Person            string              `json:"person_id"`
-	Object            string              `json:"object_id"`
-	ToFund            string              `json:"to_fund_id"`
-	ToQuantity        string              `json:"to_quantity"`
-	ToPrice           string              `json:"to_price"`
-	Interest          string              `json:"interest"`
-	Reinvest          bool                `json:"reinvest"`
+	Amortization         *AmortizationOptions         `json:"amortization,omitempty"`
+	InstallmentExecution *InstallmentExecutionOptions `json:"installment_execution,omitempty"`
+	InstallmentRemainder string                       `json:"installment_remainder,omitempty"`
+	InterestMode         string                       `json:"interest_mode,omitempty"`
+	securityFeeLegacy    bool
+	SecurityFees         *SecurityFeeAmounts `json:"security_fees,omitempty"`
+	SecurityFeeMode      string              `json:"security_fee_mode,omitempty"`
+	ProductRevision      *int64              `json:"product_revision,omitempty"`
+	ProfitTreatment      string              `json:"profit_treatment,omitempty"`
+	Accounts             []AccountAmount     `json:"accounts,omitempty"`
+	Shares               []SharePart         `json:"shares,omitempty"`
+	Receiver             string              `json:"receiver_id,omitempty"`
+	FeeMode              string              `json:"fee_mode,omitempty"`
+	FeeRate              string              `json:"fee_rate,omitempty"`
+	SettlementFee        string              `json:"settlement_fee,omitempty"`
+	AutoFee              bool                `json:"auto_fee,omitempty"`
+	IncludeInReports     *bool               `json:"include_in_reports,omitempty"`
+	IncludeAdjustment    bool                `json:"include_adjustment,omitempty"`
+	Kind                 string              `json:"kind"`
+	Date                 string              `json:"date"`
+	Time                 string              `json:"time"`
+	Account              string              `json:"account_id"`
+	ToAccount            string              `json:"to_account_id"`
+	Category             string              `json:"category_id"`
+	Amount               string              `json:"amount"`
+	ToAmount             string              `json:"to_amount"`
+	Fee                  string              `json:"fee"`
+	FeeAccount           string              `json:"fee_account_id"`
+	Discount             string              `json:"discount"`
+	Remark               string              `json:"remark"`
+	Tags                 []string            `json:"tags"`
+	Original             string              `json:"original_id"`
+	Fund                 string              `json:"fund_id"`
+	Quantity             string              `json:"quantity"`
+	Price                string              `json:"price"`
+	Cost                 string              `json:"cost"`
+	Splits               []Split             `json:"splits"`
+	RequestID            string              `json:"request_id"`
+	Revision             int64               `json:"revision"`
+	Contract             string              `json:"contract_id,omitempty"`
+	Expiry               string              `json:"expiry_date"`
+	Direction            int                 `json:"direction"`
+	Margin               string              `json:"margin"`
+	Installment          string              `json:"installment_id"`
+	Periods              int                 `json:"periods"`
+	FirstDate            string              `json:"first_date"`
+	Items                []ItemLine          `json:"items"`
+	Event                string              `json:"event_id"`
+	People               []string            `json:"people"`
+	Person               string              `json:"person_id"`
+	Object               string              `json:"object_id"`
+	ToFund               string              `json:"to_fund_id"`
+	ToQuantity           string              `json:"to_quantity"`
+	ToPrice              string              `json:"to_price"`
+	Interest             string              `json:"interest"`
+	Reinvest             bool                `json:"reinvest"`
 }
 
 var operationTypes = map[string]int{"income": 1, "expense": 2, "refund": 1, "transfer": 4, "exchange": 6, "split": 3, "balance": 72, "fund_buy": 29, "fund_sell": 30, "fund_dividend": 31, "fund_reinvest": 32, "fund_split": 69, "fund_adjust": 76}
@@ -273,7 +277,18 @@ func writeOperationTx(tx *sql.Tx, op Operation, existing, actor string) (string,
 			return "", e
 		}
 	}
+	// Reinvested income belongs to the same product; no external cash moves.
+	// Normalize after checking the original request hash so retries remain stable.
+	if (op.Kind == "wealth_dividend" || op.Kind == "money_dividend") && op.Reinvest {
+		op.ToAccount = op.Account
+	}
+	if e = prepareAmortizationTx(tx, &op, existing, actor); e != nil {
+		return "", e
+	}
 	if op.Kind == "refund" {
+		if e = ensureUnmanagedInstallment(tx, op.Original); e != nil {
+			return "", e
+		}
 		if e = ensureUnmanagedContract(tx, op.Original); e != nil {
 			return "", e
 		}
@@ -296,6 +311,9 @@ func writeOperationTx(tx *sql.Tx, op Operation, existing, actor string) (string,
 	tid := existing
 	action := "transaction.create"
 	if tid != "" {
+		if e = ensureUnmanagedInstallment(tx, tid); e != nil {
+			return "", e
+		}
 		if e = ensureUnmanagedContract(tx, tid); e != nil {
 			return "", e
 		}
@@ -465,6 +483,12 @@ func writeOperationTx(tx *sql.Tx, op Operation, existing, actor string) (string,
 			return "", e
 		}
 	}
+	if e = syncInstallmentExecutionTx(tx, op, tid, actor); e != nil {
+		return "", e
+	}
+	if e = syncAmortizationTx(tx, op, tid, actor); e != nil {
+		return "", e
+	}
 	return tid, nil
 }
 func writeDetails(tx *sql.Tx, op Operation, tid string, typ *int, cur string, fee, discount float64) error {
@@ -586,7 +610,7 @@ func writeDetails(tx *sql.Tx, op Operation, tid string, typ *int, cur string, fe
 		return writeAccountAmounts(tx, "TransMultiAccount", cashOp, tid, math.Round(in*100)/100, math.Round(out*100)/100)
 	case "balance":
 		kind, _, _ := account(tx, op.Account)
-		if !containsInt([]int{1, 2, 3, 21, 8, 9, 10, 14, 66}, kind) {
+		if !containsInt([]int{1, 2, 3, 21, 8, 9, 10, 14, 15, 20, 66}, kind) {
 			return errors.New("investment accounts require holdings adjustment")
 		}
 		target, e := money(op.Amount, true)
@@ -632,6 +656,9 @@ func defaultAccount(id string) string {
 	return id
 }
 func ensureNoRefund(tx *sql.Tx, tid string) error {
+	if e := validateAmortizationDependencyTx(tx, tid); e != nil {
+		return e
+	}
 	var reimbursements int
 	if tx.QueryRow("SELECT COUNT(*) FROM _ledger_reimbursements r JOIN Trans t ON t.TransID=r.trans_id WHERE r.original_id=? AND t.isDeleted=0", tid).Scan(&reimbursements) == nil && reimbursements > 0 {
 		return errors.New("请先撤销关联的部分报销")
@@ -719,6 +746,9 @@ func deleteOperationTx(tx *sql.Tx, tid, actor string, revision int64, request st
 	}
 
 	if !managed {
+		if e = ensureUnmanagedInstallment(tx, tid); e != nil {
+			return e
+		}
 		if e = ensureUnmanagedContract(tx, tid); e != nil {
 			return e
 		}
@@ -806,6 +836,12 @@ func deleteOperationTx(tx *sql.Tx, tid, actor string, revision int64, request st
 		return e
 	}
 	if e = syncInstallments(tx, tid); e != nil {
+		return e
+	}
+	if e = pauseInstallmentAfterDeleteTx(tx, tid); e != nil {
+		return e
+	}
+	if e = removeAmortizationTx(tx, tid); e != nil {
 		return e
 	}
 	if e = Audit(tx, actor, "transaction.delete", tid); e != nil {

@@ -7,7 +7,7 @@ function releaseDialogSelect(source){
  control.destroy();dialogSelectControls.delete(source);
 }
 function enhanceDialogSelects(root){
- if(!root?.closest?.('#modal'))return;
+ if(!root?.closest?.('#modal,.account-create-dialog'))return;
  for(const source of root.querySelectorAll('select')){
   if(source.multiple||source.size>1||source.hidden||source.classList.contains('hidden')||source.classList.contains('choice-source')||source.dataset.pickerReady)continue;
   const existing=dialogSelectControls.get(source);if(existing){existing.update();continue}
@@ -26,7 +26,7 @@ function enhanceDialogSelects(root){
   };
   const invalid=event=>{
    event.preventDefault();source.closest('details')?.setAttribute('open','');button.setAttribute('aria-invalid','true');button.focus();
-   const error=document.querySelector('#modalError');if(error)error.textContent='请选择'+label;
+   const error=source.closest('dialog')?.querySelector('#modalError,.account-create-error');if(error)error.textContent='请选择'+label;
   };
   const open=()=>{
    if(source.disabled||!source.isConnected||picker?.open)return;

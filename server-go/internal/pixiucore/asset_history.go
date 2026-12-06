@@ -14,6 +14,7 @@ import (
 type historyPrice struct {
 	Date, Currency string
 	Price          float64
+	Invalid        bool
 }
 type historyMovement struct {
 	Date, Account, Kind string
@@ -50,15 +51,23 @@ type assetHistory struct {
 }
 
 func newAssetHistory(tx *sql.Tx, end string) (*assetHistory, error) {
+	return assetHistoryForAccounts(tx, end, false)
+}
+
+// Account screens need valuation warnings for independent projects as well;
+// asset reports continue to include only accounts selected for total assets.
+func assetHistoryForAccounts(tx *sql.Tx, end string, includeExcluded bool) (*assetHistory, error) {
 	h := &assetHistory{Accounts: map[string]*historyAccount{}, Components: map[string]map[string]float64{}, Holdings: map[string]historyHolding{}, Prices: map[string][]historyPrice{}, Values: map[string][]historyPrice{}, Rates: map[string]float64{}, PolicyCash: map[string]bool{}, PolicyEnd: map[string]string{}, ItemCurrency: map[string]string{}, HKAccount: map[string]bool{}, HKObject: map[string]bool{}}
-	rows, e := queryTx(tx, `SELECT EnAbbr,CASE WHEN COUNT(*)=COUNT(RMBPrice) AND MIN(RMBPrice)=MAX(RMBPrice) AND MIN(RMBPrice)>0 THEN MIN(RMBPrice) END AS Rate FROM Currency GROUP BY EnAbbr`)
+	rates, e := currencyRatesTx(tx)
 	if e != nil {
 		return nil, e
 	}
-	for _, r := range rows {
-		h.Rates[fmt.Sprint(r["EnAbbr"])] = number(r["Rate"])
+	h.Rates = rates
+	scope := " AND isInvestment=0"
+	if includeExcluded {
+		scope = ""
 	}
-	rows, e = queryTx(tx, `SELECT AccountID,AccountName,AccountTypeID,Currency FROM Account WHERE isDeleted=0 AND isInvestment=0 AND AccountTypeID<>0`)
+	rows, e := queryTx(tx, `SELECT AccountID,AccountName,AccountTypeID,Currency FROM Account WHERE isDeleted=0 AND AccountTypeID<>0`+scope)
 	if e != nil {
 		return nil, e
 	}
@@ -74,11 +83,12 @@ func newAssetHistory(tx *sql.Tx, end string) (*assetHistory, error) {
  UNION ALL SELECT t.TransDate,d.MoneyFundAccountID,'extra',SUM(CASE t.TranstypeID WHEN 73 THEN d.Amount WHEN 74 THEN -d.Amount WHEN 775 THEN CASE WHEN d.BuyAgain=1 THEN d.Amount ELSE 0 END ELSE 0 END) FROM TransMoneyFund d JOIN Trans t ON t.TransID=d.TransID WHERE d.isDeleted=0 AND t.isDeleted=0 AND t.TransDate<=? GROUP BY t.TransDate,d.MoneyFundAccountID
  UNION ALL SELECT t.TransDate,d.BankFinancAccountID,'extra',SUM(CASE t.TranstypeID WHEN 78 THEN d.Amount WHEN 58 THEN -d.Amount ELSE 0 END) FROM TransBankFinanc d JOIN Trans t ON t.TransID=d.TransID WHERE d.isDeleted=0 AND t.isDeleted=0 AND t.TransDate<=? GROUP BY t.TransDate,d.BankFinancAccountID
  UNION ALL SELECT t.TransDate,d.FundAccountID,'extra',SUM(d.Interest) FROM TransBankFinanc d JOIN Trans t ON t.TransID=d.TransID WHERE d.isDeleted=0 AND t.isDeleted=0 AND t.TranstypeID=93 AND d.BuyAgain=1 AND t.TransDate<=? GROUP BY t.TransDate,d.FundAccountID
+ UNION ALL SELECT t.TransDate,d.AccountID,'extra',SUM(d.Cost) FROM TransAdjustHold d JOIN Trans t ON t.TransID=d.TransID WHERE d.AccountTypeID IN(15,20) AND d.isDeleted=0 AND t.isDeleted=0 AND t.TransDate<=? GROUP BY t.TransDate,d.AccountID
  UNION ALL SELECT t.TransDate,d.AccountID,'extra',SUM(d.MarginAmount) FROM TransFutures d JOIN Trans t ON t.TransID=d.TransID WHERE d.isDeleted=0 AND t.isDeleted=0 AND t.TransDate<=? GROUP BY t.TransDate,d.AccountID
  UNION ALL SELECT t.TransDate,d.AccountID,'pending',SUM(d.AmountIn-d.AmountOut) FROM TransInstallment d JOIN Trans t ON t.TransID=d.TransID JOIN Account a ON a.AccountID=d.AccountID WHERE d.isDeleted=0 AND t.isDeleted=0 AND a.AccountTypeID=3 AND t.TransDate<=? GROUP BY t.TransDate,d.AccountID
  UNION ALL SELECT t.TransDate,d.InsureAccountID,'insurance',SUM(CASE WHEN t.TranstypeID=92 THEN 0 ELSE d.AmountOut-d.AmountIn END) FROM TransInsure d JOIN Trans t ON t.TransID=d.TransID WHERE d.isDeleted=0 AND t.isDeleted=0 AND t.TransDate<=? GROUP BY t.TransDate,d.InsureAccountID
  ORDER BY 1,2,3`
-	rows, e = queryTx(tx, moveSQL, end, end, end, end, end, end, end, end)
+	rows, e = queryTx(tx, moveSQL, end, end, end, end, end, end, end, end, end)
 	if e != nil {
 		return nil, e
 	}
@@ -120,7 +130,7 @@ func newAssetHistory(tx *sql.Tx, end string) (*assetHistory, error) {
 		}
 		for _, r := range rows {
 			key := f.Code + ":" + fmt.Sprint(r["ObjectID"])
-			h.Prices[key] = append(h.Prices[key], historyPrice{Date: fmt.Sprint(r["ChangeDate"]), Price: number(r["Price"]), Currency: fmt.Sprint(r["QuoteCurrency"])})
+			h.Prices[key] = append(h.Prices[key], historyPrice{Date: fmt.Sprint(r["ChangeDate"]), Price: number(r["Price"]), Currency: fmt.Sprint(r["QuoteCurrency"]), Invalid: r["Price"] == nil})
 		}
 	}
 	rows, e = queryTx(tx, "SELECT DebentureProductID,DebentureValue FROM DebentureProduct WHERE isDeleted=0")
@@ -150,7 +160,7 @@ func newAssetHistory(tx *sql.Tx, end string) (*assetHistory, error) {
 	}
 	for _, r := range rows {
 		key := "item:" + fmt.Sprint(r["SkuID"])
-		h.Prices[key] = append(h.Prices[key], historyPrice{Date: fmt.Sprint(r["ChangeDate"]), Price: number(r["Price"])})
+		h.Prices[key] = append(h.Prices[key], historyPrice{Date: fmt.Sprint(r["ChangeDate"]), Price: number(r["Price"]), Invalid: r["Price"] == nil})
 	}
 	rows, e = queryTx(tx, `SELECT SkuID,Currency FROM Sku WHERE isDeleted=0`)
 	if e != nil {
@@ -283,7 +293,7 @@ func (h *assetHistory) advance(date string) (map[string]float64, map[string]stri
 		}
 		quote, ok := historyPriceAt(h.Prices[key], date)
 
-		if !ok || quote.Price < 0 || v.Family != "item" && quote.Price == 0 {
+		if !ok || quote.Invalid || !validValuationPrice(quote.Price) || v.Family == "bond" && quote.Price == 0 {
 			warnings[v.Account] = "缺少该日之前的净值或行情"
 			if v.Family == "bond" {
 				warnings[v.Account] = "债券面值无效，请核对产品资料"
@@ -292,6 +302,10 @@ func (h *assetHistory) advance(date string) (map[string]float64, map[string]stri
 		}
 		a := h.Accounts[v.Account]
 		factor := 1.0
+		if v.Family == "crypto" && quote.Currency == "" {
+			warnings[v.Account] = "缺少报价币种"
+			continue
+		}
 		if v.Family == "security" && h.HKAccount[v.Account] && h.HKObject[v.Fund] {
 			quote.Currency = "HKD"
 		}
@@ -302,7 +316,7 @@ func (h *assetHistory) advance(date string) (map[string]float64, map[string]stri
 				continue
 			}
 		}
-		if quote.Currency != "" && quote.Currency != a.Currency {
+		if quote.Price != 0 && quote.Currency != "" && quote.Currency != a.Currency {
 			rate := h.Rates[quote.Currency]
 			if rate <= 0 || a.Rate <= 0 {
 				warnings[v.Account] = "缺少报价币种汇率"
@@ -401,6 +415,14 @@ func assetTrend(tx *sql.Tx, start, end string) ([]map[string]any, string, error)
 }
 
 func (s *Store) HistoricalAssets(ctx context.Context, date string) (map[string]any, error) {
+	return s.historicalAssets(ctx, date, false)
+}
+
+func (s *Store) HistoricalAssetsWithPlans(ctx context.Context, date string) (map[string]any, error) {
+	return s.historicalAssets(ctx, date, true)
+}
+
+func (s *Store) historicalAssets(ctx context.Context, date string, includePlans bool) (map[string]any, error) {
 	if !ValidDate(date) || date > time.Now().In(time.FixedZone("Asia/Shanghai", 8*3600)).Format("2006-01-02") {
 		return nil, errors.New("请选择今天或之前的有效日期")
 	}
@@ -444,6 +466,14 @@ func (s *Store) HistoricalAssets(ctx context.Context, date string) (map[string]a
 	out := map[string]any{"date": date, "currency": currency, "rows": rows, "complete": len(warnings) == 0, "assets": nil, "liabilities": nil, "net": nil, "priced_assets": round2(assets), "priced_liabilities": round2(debt), "priced_net": round2(assets - debt)}
 	if len(warnings) == 0 {
 		out["assets"], out["liabilities"], out["net"] = round2(assets), round2(debt), round2(assets-debt)
+	}
+	if includePlans {
+		planned, err := plannedAssetsTx(tx, h)
+		if err != nil {
+			return nil, err
+		}
+		out["planned"] = planned
+		out["planned_basis"] = "current_remaining"
 	}
 	return out, nil
 }

@@ -1,24 +1,72 @@
 /* The book owns the sidebar header; account preferences remain in Settings. */
 @media(min-width:761px){
-  :root{--rail:224px}
-  aside{padding:0 12px 12px;overflow:visible}
+  :root{--rail:232px}
+  aside{padding:0 14px 14px;overflow:visible;border-right:1px solid var(--line);background:var(--surface,#fff)}
   .sidebar-book{display:flex;align-items:center;flex:none;align-self:stretch;height:var(--topbar);min-height:var(--topbar);border-bottom:1px solid var(--line)}
   .sidebar-book #bookSwitcher{width:100%;max-width:100%;gap:0}
   .sidebar-book #bookSwitchTrigger{width:100%;max-width:100%;gap:7px;min-height:40px;padding:7px 5px;text-align:left}
   .sidebar-book #bookSwitchEmoji{font-size:20px;width:24px}
   .sidebar-book #bookSwitchName{flex:1;max-width:none;text-align:left;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:20px}
   .sidebar-book #bookSwitcher #newBook{display:none}
-  #nav{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin-top:14px;margin-bottom:12px;width:100%}
-  #nav>button{flex-shrink:0}
-  .sidebar-bottom{flex:none;padding-top:10px}
+  #nav{flex:1;min-height:0;overflow:visible;margin:12px 0 12px;width:100%;gap:4px;padding:0}
+  .sidebar-nav-main{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;width:100%}
+  #nav>button[data-module=settings]{flex:none;margin-top:8px!important}
+  #nav button{flex-shrink:0;justify-content:flex-start;gap:12px;min-height:44px;padding:10px 14px;margin:0!important;border:0;border-radius:11px;font-size:13px;font-weight:500;line-height:22px;color:#69768a;background:transparent}
+  #nav button i,#nav button i svg{width:19px;height:19px;flex:none}
+  #nav button:hover{background:var(--canvas,#f5f7fb);color:var(--ink,#29374c)}
+  #nav button.active{background:#edf3ff;color:#326bd6;font-weight:600}
+  .sidebar-nav-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sidebar-group-label{display:block;flex:none;font-size:10px;font-weight:500;line-height:18px;letter-spacing:.06em;color:var(--muted);padding:13px 14px 5px}
+  .sidebar-group-label:first-child{padding-top:2px}
+  .sidebar-bottom{position:relative;flex:none;padding-top:12px;gap:8px;border-top:1px solid var(--line);align-items:stretch}
+  body>#syncQueue{display:none!important}
+  .sidebar-bottom .sidebar-sync{display:flex;align-items:center;gap:10px;min-height:66px;padding:12px;border:0;border-radius:12px;background:var(--canvas,#f5f7fb);color:var(--ink,#29374c);text-align:left;width:100%}
+  .sidebar-bottom .sidebar-sync:hover{background:#edf2fa}
+  .sidebar-sync-copy{display:grid;gap:4px;min-width:0;flex:1}
+  #sidebarSyncLabel{font-size:12px;font-weight:600;line-height:18px}
+  #sidebarSyncDetail{font-size:10px;font-weight:400;line-height:16px;white-space:normal;overflow-wrap:anywhere;color:var(--muted)}
+  .sidebar-bottom .sidebar-sync>svg{width:14px;height:14px;flex:none;color:var(--muted)}
+  .sidebar-status-dot{width:7px;height:7px;border-radius:50%;background:#98a5b7;flex:none;align-self:flex-start;margin-top:5px}
+  .sidebar-sync:is([data-status=synced],[data-status=connected]) .sidebar-status-dot{background:#54a685;box-shadow:0 0 0 3px #54a68512}
+  .sidebar-sync:is([data-status=pending],[data-status=warning]) .sidebar-status-dot{background:#ca9650}
+  .sidebar-sync:is([data-status=syncing],[data-status=checking]) .sidebar-status-dot{background:#5e8fe4}
+  .sidebar-utilities{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sidebar-bottom .sidebar-utilities>button,.sidebar-bottom #help{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;height:auto;width:auto;flex:1;padding:8px;margin:0;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:11px;line-height:20px}
+  .sidebar-bottom .sidebar-utilities>button:hover{background:var(--canvas,#f5f7fb);color:var(--ink,#29374c)}
+  .sidebar-help-mark{display:grid;place-items:center;border:1.2px solid currentColor;border-radius:50%;width:15px;height:15px;font-size:10px;line-height:1}
+  .sidebar-utilities svg{width:16px;height:16px}
+  .sidebar-more-menu{position:absolute;bottom:49px;right:0;z-index:80;min-width:190px;padding:6px;background:var(--surface,#fff);border:1px solid var(--line);border-radius:13px;box-shadow:0 8px 30px #19294418}
+  .sidebar-more-menu[hidden]{display:none!important}
+  .sidebar-bottom .sidebar-more-menu>button{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:8px;text-align:left;color:var(--ink,#29374c);font-size:12px;background:transparent}
+  .sidebar-bottom .sidebar-more-menu>button:hover{background:var(--canvas,#f5f7fb)}
+  .sidebar-bottom .sidebar-more-menu>button svg{width:16px;height:16px;color:var(--muted)}
+  .sidebar-menu-divider{height:1px;background:var(--line);margin:4px 8px}
+  html[data-theme=dark] #nav button{color:var(--muted);background:transparent}
+  html[data-theme=dark] #nav button.active{background:#253d60;color:#b6d0ff}
+  html[data-theme=dark] #sidebarSync{background:var(--canvas);color:var(--ink)}
+  html[data-theme=dark] #sidebarSync:hover{background:#24344b}
+  html[data-theme=dark] .sidebar-bottom .sidebar-utilities>button{background:transparent;color:var(--muted)}
   .app-toolbar{justify-content:flex-end}
+  .app-toolbar>h1{position:static;transform:none;min-width:0;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media(max-width:760px){
-  .sidebar-book{position:fixed;left:15px;top:0;display:flex;align-items:center;height:var(--topbar);z-index:1;max-width:min(220px,calc(100vw - 250px))}
+  .sidebar-group-label{display:none}
+  .sidebar-nav-main{display:contents}
+  .sidebar-book{position:fixed;left:15px;top:0;display:flex;align-items:center;height:var(--topbar);z-index:1;max-width:min(220px,calc(100vw - 198px))}
   .sidebar-book #bookSwitcher{max-width:100%}
   .sidebar-book #bookSwitchTrigger{max-width:100%}
   .sidebar-book #bookSwitchName{max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:17px}
   .sidebar-book #bookSwitcher #newBook{display:none}
   .sidebar-book #bookSwitchMenu{width:min(326px,calc(100vw - 30px))}
-  .app-toolbar .toolbar-actions{margin-left:auto}
+  .app-toolbar .toolbar-actions{margin-left:auto;gap:6px;flex:none}
+  .app-toolbar #recordToolbar{display:none!important}
+  .app-toolbar .tool-button{display:flex;align-items:center;justify-content:center;min-height:36px;flex:none}
+  .app-toolbar #searchTransactions{width:36px;height:36px;padding:0;font-size:0}
+  .app-toolbar #searchTransactions svg{display:block;width:18px;height:18px;margin:0}
 }
+.wallet-connection-details{display:grid;gap:16px;margin:24px 0}
+.wallet-connection-details>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:13px;line-height:1.8}
+.wallet-connection-details span{color:var(--muted)}
+.wallet-connection-details strong{font-weight:500;text-align:right;overflow-wrap:anywhere}
+.wallet-connection-actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.wallet-connection-actions button{min-height:44px}

@@ -11,18 +11,24 @@ type ReportDetailQuery struct {
 	SubjectType, Limit, Offset                         int
 }
 type ReportDetailResult struct {
-	Rows         []map[string]any `json:"rows"`
-	Total        int              `json:"total"`
-	Transactions int              `json:"transactions"`
-	Income       float64          `json:"income"`
-	Expense      float64          `json:"expense"`
-	Balance      float64          `json:"balance"`
-	Amount       float64          `json:"amount"`
-	Metric       string           `json:"metric,omitempty"`
-	Label        string           `json:"label,omitempty"`
-	Currency     string           `json:"currency"`
-	Limit        int              `json:"limit"`
-	Offset       int              `json:"offset"`
+	Rows           []map[string]any `json:"rows"`
+	Total          int              `json:"total"`
+	Transactions   int              `json:"transactions"`
+	Income         float64          `json:"income"`
+	Expense        float64          `json:"expense"`
+	Balance        float64          `json:"balance"`
+	Amount         float64          `json:"amount"`
+	Metric         string           `json:"metric,omitempty"`
+	Label          string           `json:"label,omitempty"`
+	Currency       string           `json:"currency"`
+	Limit          int              `json:"limit"`
+	Offset         int              `json:"offset"`
+	UnknownIncome  int              `json:"unknown_income"`
+	UnknownExpense int              `json:"unknown_expense"`
+	Unconverted    int              `json:"unconverted"`
+	KnownIncome    float64          `json:"known_income"`
+	KnownExpense   float64          `json:"known_expense"`
+	KnownAmount    float64          `json:"known_amount"`
 }
 
 // Report details use the same accounting rows as the dashboard, including
@@ -86,13 +92,14 @@ func (s *Store) ReportDetails(ctx context.Context, q ReportDetailQuery, export b
 	}
 	args = append(sourceArgs, args...)
 	source := prefix + `SELECT d.*,s.SubjectName,t.TransTime,t.SortID,t.Status,typ.TranstypeName FROM ` + base + ` d JOIN Trans t ON t.TransID=d.TransID LEFT JOIN Subject s ON s.SubjectID=d.SubjectID LEFT JOIN Transtype typ ON typ.TranstypeID=t.TranstypeID WHERE ` + strings.Join(where, " AND ")
-	if e = tx.QueryRow("SELECT COUNT(*),COUNT(DISTINCT TransID),COALESCE(SUM(CASE SubjectType WHEN 1 THEN Amount ELSE 0 END),0),COALESCE(SUM(CASE SubjectType WHEN 2 THEN Amount ELSE 0 END),0),COALESCE(SUM(Amount),0) FROM ("+source+")", args...).Scan(&out.Total, &out.Transactions, &out.Income, &out.Expense, &out.Amount); e != nil {
+	if e = tx.QueryRow("SELECT COUNT(*),COUNT(DISTINCT TransID),COALESCE(SUM(CASE SubjectType WHEN 1 THEN Amount ELSE 0 END),0),COALESCE(SUM(CASE SubjectType WHEN 2 THEN Amount ELSE 0 END),0),COALESCE(SUM(Amount),0),COALESCE(SUM(CASE WHEN SubjectType=1 AND Amount IS NULL THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN SubjectType=2 AND Amount IS NULL THEN 1 ELSE 0 END),0),COUNT(*)-COUNT(Amount) FROM ("+source+")", args...).Scan(&out.Total, &out.Transactions, &out.Income, &out.Expense, &out.Amount, &out.UnknownIncome, &out.UnknownExpense, &out.Unconverted); e != nil {
 		return out, e
 	}
 	out.Income = round2(out.Income)
 	out.Expense = round2(out.Expense)
 	out.Balance = round2(out.Income - out.Expense)
 	out.Amount = round2(out.Amount)
+	out.KnownIncome, out.KnownExpense, out.KnownAmount = out.Income, out.Expense, out.Amount
 	if export {
 		if out.Total > 100000 {
 			return out, errors.New("报表明细超过 100,000 项，请缩小日期或筛选范围后导出")

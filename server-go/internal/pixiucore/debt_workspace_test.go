@@ -118,7 +118,7 @@ func TestDebtCatalogRejectsInvalidSettingsAndCompatibilityUpgrade(t *testing.T) 
 	}
 	var version string
 	_ = s.DB.QueryRow("SELECT value FROM _ledger_meta WHERE key='compatibility_version'").Scan(&version)
-	if version != "12" {
+	if version != "13" {
 		t.Fatal(version)
 	}
 	if errors := s.ValidateViews(ctx); len(errors) != 0 {

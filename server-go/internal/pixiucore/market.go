@@ -23,12 +23,14 @@ type EastmoneyNAV struct{ Client *http.Client }
 
 var fundCodePattern = regexp.MustCompile(`^\d{6}$`)
 var navSeriesPattern = regexp.MustCompile(`(?s)var\s+Data_netWorthTrend\s*=\s*(\[.*?\])\s*;`)
+var navFundCodePattern = regexp.MustCompile(`var\s+fS_code\s*=\s*["'](\d{6})["']\s*;`)
 
 func ParseNAV(data []byte) ([]NAV, error) {
-	match := navSeriesPattern.FindSubmatch(data)
-	if len(match) != 2 {
+	matches := navSeriesPattern.FindAllSubmatch(data, 2)
+	if len(matches) != 1 {
 		return nil, errors.New("行情源未返回可识别的正式净值数据")
 	}
+	match := matches[0]
 	var series []struct {
 		Date  int64   `json:"x"`
 		Price float64 `json:"y"`
@@ -88,6 +90,10 @@ func (source EastmoneyNAV) History(ctx context.Context, code string) ([]NAV, err
 	if e != nil || len(data) > 4*1024*1024 {
 		return nil, errors.New("正式净值响应无效")
 	}
+	codes := navFundCodePattern.FindAllSubmatch(data, 2)
+	if len(codes) != 1 || string(codes[0][1]) != code {
+		return nil, errors.New("正式净值源的基金代码与所选基金不一致")
+	}
 	return ParseNAV(data)
 }
 func validateNAVPrices(prices []NAV) error {
@@ -134,44 +140,12 @@ func (s *Store) RefreshFundNAV(ctx context.Context, fund, actor string, source N
 	if current.ETag != before.ETag {
 		return nil, ErrConflict
 	}
-	if _, e = tx.Exec(productTables["_ledger_market_fetch"]); e != nil {
-		return nil, e
-	}
-	latest := map[string]map[string]any{}
-	for _, row := range current.Rows {
-		date := stringsTrim(row["ChangeDate"])
-		if latest[date] == nil {
-			latest[date] = row
-		}
-	}
-	inserted, updated, unchanged := 0, 0, 0
-	for _, p := range prices {
-		row := latest[p.Date]
-		if row != nil && number(row["Price"]) == p.Price {
-			unchanged++
-			continue
-		}
-		key, revision := "", int64(0)
-		if row != nil {
-			key, revision = stringsTrim(row["FundPriceID"]), parseInt(row["_revision"])
-		}
-		if _, e = saveCatalogTx(tx, "FundPrice", key, map[string]any{"FundID": fund, "ChangeDate": p.Date, "Price": p.Price}, actor, revision); e != nil {
-			return nil, e
-		}
-		if row == nil {
-			inserted++
-		} else {
-			updated++
-		}
-	}
-	if _, e = tx.Exec("INSERT INTO _ledger_market_fetch VALUES (?,?,?,?) ON CONFLICT(fund_id) DO UPDATE SET source=excluded.source,fetched_at=excluded.fetched_at,record_count=excluded.record_count", fund, "eastmoney_published_nav", time.Now().UTC().Format(time.RFC3339Nano), len(prices)); e != nil {
-		return nil, e
-	}
-	if e = Audit(tx, actor, "fund.nav.refresh", fund); e != nil {
+	report, e := applyFundNAVPricesTx(tx, fund, actor, current, prices, time.Now().UTC().Format(time.RFC3339Nano))
+	if e != nil {
 		return nil, e
 	}
 	if e = tx.Commit(); e != nil {
 		return nil, e
 	}
-	return map[string]any{"source": "eastmoney_published_nav", "kind": "published", "inserted": inserted, "updated": updated, "unchanged": unchanged, "records": len(prices)}, nil
+	return report, nil
 }

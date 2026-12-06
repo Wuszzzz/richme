@@ -56,6 +56,19 @@ func (s *Store) DueAutomations(ctx context.Context, today string) ([]DueAutomati
 			out = append(out, DueAutomation{"deposit", c.ID, c.Actor})
 		}
 	}
+	rows, e = queryTx(tx, `SELECT j.contract_id FROM _ledger_installment_jobs j JOIN CreditCardInstallment c ON c.CreditCardInstallmentID=j.contract_id JOIN Trans t ON t.TransID=j.opening_trans_id WHERE j.automatic=1 AND j.paused=0 AND c.isDeleted=0 AND t.isDeleted=0 AND c.PeriodCompleted<c.Period`)
+	if e != nil {
+		return nil, e
+	}
+	for _, r := range rows {
+		c, e := installmentExecutionTx(tx, stringsTrim(r["contract_id"]))
+		if e != nil {
+			return nil, e
+		}
+		if c.Next != "" && c.Next <= today {
+			out = append(out, DueAutomation{"installment", c.ID, c.Actor})
+		}
+	}
 	return out, tx.Commit()
 }
 func (s *Store) ExecuteSubscription(ctx context.Context, id, actor, today string) ([]string, error) {
@@ -114,8 +127,13 @@ func notificationsTx(tx *sql.Tx, actor, today string, days int) ([]map[string]an
 	}
 	notifications := []map[string]any{}
 	valid := map[string]bool{}
+	scheduleReminders := map[string]string{}
 	add := func(kind, key, title, date string) error {
-		if date == "" || date > until {
+		remindDate := date
+		if kind == "schedule" && scheduleReminders[key] != "" {
+			remindDate = scheduleReminders[key]
+		}
+		if date == "" || remindDate > until {
 			return nil
 		}
 		identity := kind + "|" + key + "|" + date
@@ -130,6 +148,11 @@ func notificationsTx(tx *sql.Tx, actor, today string, days int) ([]map[string]an
 		if e != nil {
 			return e
 		}
+		if kind == "schedule" && scheduleReminders[key] != "" {
+			for _, r := range rows {
+				r["remind_date"] = remindDate
+			}
+		}
 		notifications = append(notifications, rows...)
 		return nil
 	}
@@ -139,6 +162,9 @@ func notificationsTx(tx *sql.Tx, actor, today string, days int) ([]map[string]an
 	}
 	for _, p := range schedules {
 		if p.Next != "" {
+			if p.RemindDays != nil {
+				scheduleReminders[p.ID] = scheduleReminderDate(p.Next, p.RemindDays)
+			}
 			if e = add("schedule", p.ID, p.Name, p.Next); e != nil {
 				return nil, e
 			}

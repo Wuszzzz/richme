@@ -17,7 +17,7 @@ func rebuildCashAdjustments(tx *sql.Tx, accounts []string) error {
 		if e != nil {
 			return e
 		}
-		if !containsInt([]int{1, 2, 3, 21, 8, 9, 10, 14, 66}, kind) {
+		if !containsInt([]int{1, 2, 3, 21, 8, 9, 10, 14, 15, 20, 66}, kind) {
 			continue
 		}
 		rows, e := tx.Query(`SELECT t.TransID,COALESCE(SUM(d.Balance),0),r.TransReviseBalanceID,r.Balance FROM TransBalanceDetail d JOIN Trans t ON t.TransID=d.TransID LEFT JOIN TransReviseBalance r ON r.TransID=t.TransID AND r.AccountID=d.AccountID AND r.isDeleted=0 WHERE d.AccountID=? AND t.isDeleted=0 GROUP BY t.TransID ORDER BY t.TransDate,t.TransTime,t.SortID,t.TransID`, id)

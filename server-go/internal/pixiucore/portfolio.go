@@ -257,6 +257,10 @@ func (s *Store) InvestmentHoldings(ctx context.Context) ([]map[string]any, error
 }
 func investmentHoldingsTx(tx *sql.Tx) ([]map[string]any, error) {
 	out := []map[string]any{}
+	rates, e := currencyRatesTx(tx)
+	if e != nil {
+		return nil, e
+	}
 	for _, f := range investmentFamilies {
 		events, e := investmentEvents(tx, f)
 		if e != nil {
@@ -299,12 +303,22 @@ func investmentHoldingsTx(tx *sql.Tx) ([]map[string]any, error) {
 					item["valuation_note"] = "债券面值无效，请核对产品资料"
 				}
 			} else {
-				_ = tx.QueryRow("SELECT Price,ChangeDate FROM "+Ident(f.PriceTable)+" WHERE "+Ident(f.ObjectColumn)+"=? AND isDeleted=0 AND ChangeDate<=date('now','+8 hours') ORDER BY ChangeDate DESC,rowid DESC LIMIT 1", v.Fund).Scan(&price, &date)
+				quoteError := tx.QueryRow("SELECT Price,ChangeDate FROM "+Ident(f.PriceTable)+" WHERE "+Ident(f.ObjectColumn)+"=? AND isDeleted=0 AND ChangeDate<=date('now','+8 hours') ORDER BY ChangeDate DESC,rowid DESC LIMIT 1", v.Fund).Scan(&price, &date)
+				if quoteError != nil && quoteError != sql.ErrNoRows {
+					return nil, quoteError
+				}
 			}
-			if price.Valid {
+			if price.Valid && validValuationPrice(price.Float64) {
 				quote := currency
 				if f.Code == "crypto" {
-					_ = tx.QueryRow("SELECT CurrencyCode FROM CryptoPrice WHERE CryptoID=? AND isDeleted=0 AND ChangeDate<=date('now','+8 hours') ORDER BY ChangeDate DESC,rowid DESC LIMIT 1", v.Fund).Scan(&quote)
+					if e = tx.QueryRow("SELECT CurrencyCode FROM CryptoPrice WHERE CryptoID=? AND isDeleted=0 AND ChangeDate<=date('now','+8 hours') ORDER BY ChangeDate DESC,rowid DESC LIMIT 1", v.Fund).Scan(&quote); e != nil {
+						return nil, e
+					}
+					if quote == "" {
+						item["valuation_note"] = "缺少报价币种"
+						out = append(out, item)
+						continue
+					}
 				}
 				if f.Code == "security" && parseInt(obj["BondTypeID"]) == 9 {
 					var typ int
@@ -314,9 +328,9 @@ func investmentHoldingsTx(tx *sql.Tx) ([]map[string]any, error) {
 					}
 				}
 				factor := 1.0
-				if quote != currency {
-					var a, b float64
-					if tx.QueryRow("SELECT RMBPrice FROM Currency WHERE EnAbbr=?", quote).Scan(&a) != nil || tx.QueryRow("SELECT RMBPrice FROM Currency WHERE EnAbbr=?", currency).Scan(&b) != nil || b <= 0 {
+				if price.Float64 != 0 && quote != currency {
+					a, b := rates[quote], rates[currency]
+					if a <= 0 || b <= 0 {
 						item["valuation_note"] = "缺少报价币种汇率"
 						out = append(out, item)
 						continue
@@ -330,6 +344,8 @@ func investmentHoldingsTx(tx *sql.Tx) ([]map[string]any, error) {
 				item["market_value"] = market
 				item["unrealized"] = market - p.Cost
 				item["total_profit"] = market - p.Cost + p.Realized - p.CarryCost
+			} else if item["valuation_note"] == nil {
+				item["valuation_note"] = "缺少有效的投资价格"
 			}
 			out = append(out, item)
 		}

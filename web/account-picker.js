@@ -26,7 +26,7 @@ function openAccountFromPicker(picker,onCreated,{context=bookReadContext(),onCan
  function heading(title){creator.innerHTML='<div class="picker-heading"><h2 id="'+headingID+'">'+esc(title)+'</h2><button type="button" data-account-create-close aria-label="返回账户选择">✕</button></div>';creator.querySelector('[data-account-create-close]').onclick=cancel}
  const mount=(title,html,save)=>{
   if(!current())throw Error('账本已切换，请重新打开账户选择');
-  heading(title);creator.insertAdjacentHTML('beforeend','<p class="file-info">创建后回到原表单，已填内容会保留。</p><div class="account-create-error" role="alert"></div><form class="account-create-form">'+html+'<div class="modal-buttons"><button type="button" data-account-create-cancel>返回账户选择</button><button type="submit" class="primary">创建并选择</button></div></form>');
+  creator.classList?.remove('account-type-picker-dialog');heading(title);creator.insertAdjacentHTML('beforeend','<p class="file-info">创建后回到原表单，已填内容会保留。</p><div class="account-create-error" role="alert"></div><form class="account-create-form">'+html+'<div class="modal-buttons"><button type="button" data-account-create-cancel>返回账户选择</button><button type="submit" class="primary">创建并选择</button></div></form>');
   const form=creator.querySelector('form'),error=creator.querySelector('.account-create-error');currentForm=form;
   creator.querySelector('[data-account-create-cancel]').onclick=cancel;
   const submission=accountCreationSubmission(async fields=>{validateRecordChoices(form);return save(fields)},async id=>{
@@ -43,12 +43,12 @@ function openAccountFromPicker(picker,onCreated,{context=bookReadContext(),onCan
     finish();onCreated(row);
    }catch(err){if(form.isConnected){error.textContent=(submission.committed?'账户已创建，':'')+err.message;if(submission.committed)button.textContent='重试读取新账户'}}finally{busy=false;if(form.isConnected)button.disabled=false}
   };
-  enhanceAccountSelects(form);enhanceRecordPickers(form);
+  enhanceAccountSelects(form);enhanceRecordPickers(form);enhanceDialogSelects(form);creator.scrollTop=0;
   return {form,modal:creator,setCloseGuard(fn){guard=()=>submission.committed||fn()}};
  };
  const types=(state.refs.AccountType||[]).filter(t=>t.AccountTypeID>0&&(!accountTypes?.length||accountTypes.includes(Number(t.AccountTypeID))));
- heading('新增账户');creator.insertAdjacentHTML('beforeend','<p class="account-form-intro">'+(currency?'本次需要 '+esc(currency)+' 账户。':'选择要新增的账户类型。')+'原表单中的金额、备注与附件会保留。</p><div class="account-type-grid">'+types.map(t=>'<button type="button" class="account-type-choice" data-account-create-type="'+t.AccountTypeID+'"><span class="account-type-symbol">'+accountLogo({AccountTypeID:t.AccountTypeID})+'</span><span><b>'+esc(t.AccountTypeName)+'</b></span><span class="account-type-arrow">›</span></button>').join('')+'</div><div class="account-create-error" role="alert"></div><div class="modal-buttons"><button type="button" data-account-create-cancel>返回账户选择</button></div>');
+ creator.classList?.add('account-type-picker-dialog');heading('选择账户类型');creator.insertAdjacentHTML('beforeend','<p class="account-form-intro">'+(currency?'本次需要 '+esc(currency)+' 账户。':'选择要新增的账户类型。')+'原表单中的金额、备注与附件会保留。</p>'+renderAccountTypeGroups(types,{insuranceModels:false,prefix:headingID,attribute:'data-account-create-type'})+'<div class="account-create-error" role="alert"></div><div class="modal-buttons"><button type="button" data-account-create-cancel>返回账户选择</button></div>');
  creator.querySelector('[data-account-create-cancel]').onclick=cancel;
- creator.querySelectorAll('[data-account-create-type]').forEach(b=>b.onclick=async()=>{if(busy||!current())return;busy=true;try{const type=Number(b.dataset.accountCreateType),options={mount,currency};if(simpleAccountTypes.has(type))await showAccountSetup(null,type,options);else if(type===10)await editFundAccount(null,null,options);else await configuredAccountForm(null,type,options)}catch(e){const error=creator.querySelector('.account-create-error');if(error)error.textContent=e.message}finally{busy=false}});
+ creator.querySelectorAll('[data-account-create-type]').forEach(b=>b.onclick=async()=>{if(busy||!current())return;busy=true;try{const type=Number(b.dataset.accountCreateType);if(!accountTypeCanCreate(type))throw Error('该类型暂不支持新建，可继续查看已有账户');const options={mount,currency,typeName:accountTypeChoiceName(type,b.dataset.accountTypeVariant)};if(simpleAccountTypes.has(type))await showAccountSetup(null,type,options);else if(type===10)await editFundAccount(null,null,options);else await configuredAccountForm(null,type,options)}catch(e){const error=creator.querySelector('.account-create-error');if(error)error.textContent=e.message}finally{busy=false}});
  creator.showModal();return {cancel,currentForm:()=>currentForm};
 }

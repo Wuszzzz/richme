@@ -35,6 +35,7 @@ type StatementRequest struct {
 	RequestID        string                    `json:"request_id"`
 }
 type StatementRow struct {
+	Reinvest     bool                `json:"reinvest,omitempty"`
 	Fee          string              `json:"fee,omitempty"`
 	SecurityFees *SecurityFeeAmounts `json:"security_fees,omitempty"`
 	Values       map[string]string   `json:"values"`
@@ -379,6 +380,16 @@ func (s *Store) ImportStatement(ctx context.Context, r StatementRequest, preview
 				v.Error = "红利再投须填是／否"
 			}
 		}
+		if (op.Kind == "wealth_dividend" || op.Kind == "money_dividend") && (kind == "红利再投" || kind == "红利再投资") {
+			if reinvest != "" && !op.Reinvest {
+				v.Error = "交易类型是红利再投，红利去向不能同时为现金"
+			}
+			op.Reinvest = true
+		}
+		v.Reinvest = op.Reinvest
+		if (op.Kind == "wealth_dividend" || op.Kind == "money_dividend") && op.Reinvest {
+			op.ToAccount = op.Account
+		}
 		if containsName([]string{"debt_repay", "debt_collect", "debt_repay_early", "debt_collect_early"}, op.Kind) {
 			interest, err := money(op.Interest, false)
 			fee, feeErr := money(op.Fee, false)
@@ -408,6 +419,23 @@ func (s *Store) ImportStatement(ctx context.Context, r StatementRequest, preview
 				fallbackCash := r.ToAccount
 				if fallbackCash == "" && get("to") == "" && strings.HasPrefix(op.Kind, "fund_") {
 					fallbackCash = op.Account
+				}
+				if fallbackCash == "" && get("to") == "" && (strings.HasPrefix(op.Kind, "wealth_") || strings.HasPrefix(op.Kind, "money_")) {
+					table := "BankFinanc"
+					if strings.HasPrefix(op.Kind, "money_") {
+						table = "MoneyFund"
+					}
+					settings, err := queryTx(tx, "SELECT FundAccountID FROM "+Ident(table)+" WHERE AccountID=? AND isDeleted=0", op.Account)
+					if err != nil {
+						return result, err
+					}
+					if len(settings) > 1 {
+						v.Error = "账户存在重复的默认资金设置，请先核对"
+					}
+					fallbackCash = op.Account
+					if len(settings) == 1 && stringsTrim(settings[0]["FundAccountID"]) != "" && stringsTrim(settings[0]["FundAccountID"]) != defaultAccount("") {
+						fallbackCash = stringsTrim(settings[0]["FundAccountID"])
+					}
 				}
 				op.ToAccount, e = statementNamedID(tx, "Account", "AccountID", "AccountName", get("to"), fallbackCash)
 				if e != nil {

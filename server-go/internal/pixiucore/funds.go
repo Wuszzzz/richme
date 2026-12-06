@@ -347,15 +347,20 @@ func fundHoldingsTx(tx *sql.Tx) ([]map[string]any, error) {
 		}
 		var price sql.NullFloat64
 		var when sql.NullString
-		_ = tx.QueryRow("SELECT Price,ChangeDate FROM FundPrice WHERE FundID=? AND isDeleted=0 AND ChangeDate<=date('now','+8 hours') ORDER BY ChangeDate DESC,rowid DESC LIMIT 1", v.Fund).Scan(&price, &when)
+		quoteError := tx.QueryRow("SELECT Price,ChangeDate FROM FundPrice WHERE FundID=? AND isDeleted=0 AND ChangeDate<=date('now','+8 hours') ORDER BY ChangeDate DESC,rowid DESC LIMIT 1", v.Fund).Scan(&price, &when)
+		if quoteError != nil && quoteError != sql.ErrNoRows {
+			return nil, quoteError
+		}
 		item := map[string]any{"account_id": v.Account, "account_name": accountName, "currency": currency, "fund_id": v.Fund, "fund_name": fundName, "fund_code": fundCode, "quantity": p.Quantity, "cost": p.Cost, "realized": p.Realized, "carried_cost": p.CarryCost, "carried_profit": costCarryProfit(p), "price": nil, "price_date": nil, "market_value": nil, "unrealized": nil, "total_profit": nil, "cost_method": p.Method}
-		if price.Valid {
+		if price.Valid && validValuationPrice(price.Float64) {
 			market := math.Round(p.Quantity*price.Float64*100) / 100
 			item["price"] = price.Float64
 			item["price_date"] = when.String
 			item["market_value"] = market
 			item["unrealized"] = market - p.Cost
 			item["total_profit"] = market - p.Cost + p.Realized - p.CarryCost
+		} else {
+			item["valuation_note"] = "缺少有效的基金净值"
 		}
 		result = append(result, item)
 	}

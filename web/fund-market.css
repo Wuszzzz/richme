@@ -1,0 +1,18 @@
+.fund-market-dialog .fund-market-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:18px 0}
+.fund-market-heading>div{min-width:0}.fund-market-heading small{color:var(--muted)}
+.fund-market-heading h3{font-size:18px;line-height:1.5;margin:4px 0 0;overflow-wrap:anywhere}
+.fund-market-status{flex:none;font-size:12px;padding:6px 10px;border-radius:8px;background:var(--surface-alt,#f1f3f6);color:var(--muted);max-width:45%;overflow-wrap:anywhere}
+.fund-market-status[data-state=available]{background:var(--accent-soft,#eef2ff);color:var(--accent,#5366d8)}
+.fund-market-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.fund-market-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fund-market-cards section{min-width:0;border:1px solid var(--line,#e6e8ed);border-radius:12px;padding:18px;background:var(--surface,#fff)}
+.fund-market-cards h4{margin:0 0 12px;font-size:13px;color:var(--muted);font-weight:500}
+.fund-market-price{font-size:28px;line-height:1.35;display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fund-market-cards dl,.fund-market-source{display:grid;gap:10px;margin:16px 0 0}
+.fund-market-cards dl>div,.fund-market-source>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-width:0}
+.fund-market-dialog dt{color:var(--muted);font-size:12px;flex:none}.fund-market-dialog dd{margin:0;text-align:right;font-size:12px;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
+.fund-market-note{font-size:13px;line-height:1.7;margin:16px 0;padding:12px 14px;border-radius:10px;background:var(--surface-alt,#f5f6f9)}
+[data-theme=dark] .fund-market-cards section{background:#1a2535;border-color:#334155}
+[data-theme=dark] .fund-market-status,[data-theme=dark] .fund-market-note{background:#263246}
+[data-theme=dark] .fund-market-status[data-state=available]{background:#293b62;color:#b6c5ff}
+@media(max-width:560px){.fund-market-dialog .fund-market-heading{gap:10px}.fund-market-heading h3{font-size:16px}.fund-market-cards{grid-template-columns:minmax(0,1fr)}.fund-market-cards section{padding:16px}.fund-market-toolbar button{min-height:44px}.fund-market-status{padding:6px 8px}.fund-market-source>div{flex-wrap:wrap;gap:5px 12px}}

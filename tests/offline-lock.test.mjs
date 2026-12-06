@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {randomUUID,webcrypto} from 'node:crypto';
 import {IDBFactory} from 'fake-indexeddb';
-const source=readFileSync(new URL('../web/browser-compat.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../web/offline-lock.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../web/offline.js',import.meta.url),'utf8');
+const source=readFileSync(new URL('../web/browser-compat.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../web/offline-lock.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../web/offline-read-cache.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../web/offline.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../web/sync-workspace.js',import.meta.url),'utf8');
 function device(){return {indexedDB:new IDBFactory(),clock:{offset:0},server:new Map(),receipts:new Map(),calls:[]}}
 function page(shared,{user='alice',token='alice-token',locks,insecure=false}={}){
  const intervals=new Map();let seq=0,failure;
@@ -40,7 +40,7 @@ test('renewal keeps an active page exclusive; an expired owner aborts requests a
  const shared=device(),a=page(shared),b=page(shared),entered=deferred(),release=deferred();const job=a.ctx.withOfflineQueueLock('alice',async()=>{entered.resolve();await release.promise});await entered.promise;const heartbeat=[...a.intervals.values()][0];a.advance(10000);await heartbeat();a.advance(6000);let other=false;await b.ctx.withOfflineQueueLock('alice',()=>{other=true},true);assert.equal(other,false);a.advance(16000);await b.ctx.withOfflineQueueLock('alice',()=>{other=true},true);assert.equal(other,true);await heartbeat();const stale=a.ctx.offlineRecordLease('pending','put',{user:'alice',key:'alice:x'});assert.equal(stale.lost,true);await assert.rejects(a.ctx.localRecords('pending','put',{key:'alice:x',user:'alice'}),/交由其他页面/);release.resolve();await job;await a.close();await b.close();
 });
 test('different accounts have independent leases and logout cache cleanup cannot remove the active lease',async()=>{
- const shared=device(),a=page(shared),b=page(shared,{user:'bob',token:'bob-token'}),entered=deferred(),release=deferred();const run=a.ctx.withOfflineQueueLock('alice',async()=>{entered.resolve();await release.promise});await entered.promise;let ran=false;await b.ctx.withOfflineQueueLock('bob',()=>{ran=true},true);assert.equal(ran,true);await a.ctx.clearReadCacheLocked('alice');const rows=await a.ctx.localRecords('reads','all');assert.equal(rows.some(r=>r.key.startsWith('\u0000richme-offline-lease:')),true);release.resolve();await run;assert.equal((await a.ctx.localRecords('reads','all')).length,0);await a.close();await b.close();
+ const shared=device(),a=page(shared),b=page(shared,{user:'bob',token:'bob-token'}),entered=deferred(),release=deferred();const run=a.ctx.withOfflineQueueLock('alice',async()=>{entered.resolve();await release.promise});await entered.promise;let ran=false;await b.ctx.withOfflineQueueLock('bob',()=>{ran=true},true);assert.equal(ran,true);await a.ctx.clearReadCacheLocked('alice');const rows=await a.ctx.localRecords('reads','all');assert.equal(rows.some(r=>r.key.startsWith('\u0000richme-offline-lease:')),true);release.resolve();await run;assert.equal((await a.ctx.localRecords('reads','all')).filter(r=>!r.key.startsWith('\u0000richme-offline-snapshot:')).length,0);await a.close();await b.close();
 });
 
  test('Web Locks pages and fallback pages share the same IndexedDB fence',async()=>{
@@ -61,4 +61,42 @@ test('public HTTP can acquire offline leases and send a replayable write without
  assert.equal(shared.server.size,1);
  let entered=false;await b.ctx.withOfflineQueueLock('alice',()=>{entered=true});assert.equal(entered,true);
  assert.equal(a.intervals.size,0);assert.equal(b.intervals.size,0);await a.close();await b.close();
+});
+
+test('a submitted intent cannot be replaced after local receipt cleanup fails',async()=>{
+ const shared=device(),a=page(shared),b=page(shared),path='/books/book/native/transactions',body={request_id:'durable',kind:'fund_convert',quantity:'123.12345678',to_quantity:'456.87654321',price:'1.23456789',to_price:'0.87654321',fee:'0.01',tags:['tag-one'],remark:'原交易'};
+ const store=a.ctx.localRecords;let fail=true;a.ctx.localRecords=async(name,action,value)=>{if(fail&&name==='pending'&&action==='delete'){fail=false;throw Error('storage interrupted')}return store(name,action,value)};
+ await assert.rejects(a.ctx.offlineAPI(path,'POST',body,{Authorization:'Bearer alice-token'}),/storage interrupted/);assert.equal(shared.server.size,1);
+ await assert.rejects(a.ctx.offlineAPI(path,'POST',{...body,quantity:'999',tags:['other']},{Authorization:'Bearer alice-token'}),/尚未确认|未确认/);
+ assert.equal((await b.pending())[0].body.quantity,'123.12345678');assert.deepEqual((await b.pending())[0].body.tags,['tag-one']);assert.equal(shared.calls.length,1);
+ const queued=await a.ctx.offlineAPI(path,'POST',body,{Authorization:'Bearer alice-token'});assert.equal(queued.queued,true);await b.ctx.syncPending();assert.equal((await b.pending()).length,0);assert.equal(shared.server.size,1);assert.deepEqual(shared.calls[0].body,shared.calls[1].body);await a.close();await b.close();
+});
+
+test('an uncertain request ID is bound to its original book and method',async()=>{
+ const shared=device(),a=page(shared),path='/books/book/native/catalog/Crypto',body={request_id:'bound',fields:{CryptoName:'原产品'}};
+ await a.queue('bound',path,'POST',body,{attempted:true,local_id:'local:bound'});
+ for(const [target,method]of [['/books/other/native/catalog/Crypto','POST'],[path,'PATCH']])await assert.rejects(a.ctx.offlineAPI(target,method,body,{Authorization:'Bearer alice-token'}),/尚未确认|未确认/);
+ assert.equal(shared.calls.length,0);assert.equal((await a.pending())[0].path,path);assert.equal((await a.pending())[0].method,'POST');await a.close();
+});
+
+for(const status of [500,502,503,504])test('HTTP '+status+' after commit preserves the same request across a page restart',async()=>{
+ const shared=device(),a=page(shared),path='/books/book/native/transactions',body={request_id:'gateway-'+status,kind:'split',amount:'101.01',splits:[{kind:'expense',amount:'100.00',category_id:'food'},{kind:'expense',amount:'1.01',category_id:'travel'}],accounts:[{account_id:'cash',amount:'101.01'}],include_in_reports:false};
+ a.fail(()=>({ok:false,status,json:async()=>({error:'temporary gateway failure'})}));
+ const result=await a.ctx.offlineAPI(path,'POST',body,{Authorization:'Bearer alice-token'});assert.equal(result.queued,true);assert.equal((await a.pending())[0].attempted,true);assert.equal((await a.pending())[0].sending,false);assert.match((await a.pending())[0].error,/确认|核对/);await a.close();
+ const reopened=page(shared);await reopened.ctx.syncPending();assert.equal((await reopened.pending()).length,0);assert.equal(shared.server.size,1);assert.deepEqual(shared.calls[0].body,shared.calls[1].body);await reopened.close();
+});
+
+test('waiting for another page freezes nested amounts and references at submission time',async()=>{
+ const shared=device(),a=page(shared),b=page(shared),entered=deferred(),release=deferred();
+ const hold=a.ctx.withOfflineQueueLock('alice',async()=>{entered.resolve();await release.promise});await entered.promise;
+ const body={request_id:'frozen',kind:'split',splits:[{kind:'expense',amount:'12.34',category_id:'food'}],accounts:[{account_id:'cash',amount:'12.34'}],tags:['original']};
+ const save=b.ctx.offlineAPI('/books/book/native/transactions','POST',body,{Authorization:'Bearer alice-token'});body.splits[0].amount='99.99';body.accounts[0].account_id='other';body.tags.push('later');release.resolve();await hold;await save;
+ assert.equal(shared.calls[0].body.splits[0].amount,'12.34');assert.equal(shared.calls[0].body.accounts[0].account_id,'cash');assert.deepEqual(shared.calls[0].body.tags,['original']);await a.close();await b.close();
+});
+
+test('discarding a dependency bundle is atomic when deleting a file fails',async()=>{
+ const shared=device(),a=page(shared);await a.queue('one','/books/book/native/transactions','POST',{kind:'income',amount:'1'});const file={key:'alice:file',user:'alice',trans_id:'local:one',request_id:'file',file:new Blob(['receipt']),path:'/books/book/native'};await a.ctx.localRecords('files','put',file);
+ const db=await a.ctx.richmeDB(),original=db.transaction.bind(db);db.transaction=(...args)=>{const tx=original(...args),store=tx.objectStore.bind(tx);tx.objectStore=name=>{const result=store(name);if(name==='files')result.delete=()=>tx.abort();return result};return tx};
+ await assert.rejects(a.ctx.withOfflineQueueLock('alice',async()=>a.ctx.discardOfflineBundleLocked({operations:await a.pending(),files:[file]},'alice')),/原内容已保留/);
+ assert.equal((await a.pending()).length,1);assert.equal((await a.ctx.pendingFiles()).length,1);db.transaction=original;await a.close();
 });

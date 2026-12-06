@@ -88,6 +88,7 @@ type Store struct {
 	DB                  *sql.DB
 	mu                  sync.Mutex
 	marketQuotePreviews map[string]MarketQuotePreview
+	fundNAVPreviews     map[string]FundNAVPreview
 }
 
 func Open(path string) (*Store, error) {
@@ -198,6 +199,10 @@ func parameterize(o Object) string {
 	}
 	// Soft-deleted settings must not keep counting principal in income/expense.
 	o.SQL = strings.ReplaceAll(o.SQL, "ON Debt.AccountID = TransDebt.AccountID", "ON Debt.AccountID = TransDebt.AccountID AND Debt.isDeleted=0")
+	if strings.HasPrefix(o.Name, "ReportDailyDetailTrans") {
+		o.SQL = strings.ReplaceAll(o.SQL, "FROM TransDebtAccount", "FROM (SELECT * FROM TransDebtAccount WHERE isDeleted=0) AS TransDebtAccount")
+		return parameterizeReportCurrency(o)
+	}
 	if o.Name == "AccountBalanceWithTransInsure" {
 		base := strings.ReplaceAll(o.SQL, "WHERE AccountID = Insure.AccountID)", "WHERE AccountID = Insure.AccountID AND isDeleted=0 AND ChangeDate<=date('now','+8 hours') ORDER BY ChangeDate DESC,rowid DESC LIMIT 1)")
 		index := strings.Index(base, "\nAS")
@@ -339,6 +344,7 @@ type Query struct {
 	IncludeDeleted bool
 }
 type Result struct {
+	ETag    string           `json:"etag,omitempty"`
 	Rows    []map[string]any `json:"rows"`
 	Total   int              `json:"total"`
 	Columns []Column         `json:"columns"`

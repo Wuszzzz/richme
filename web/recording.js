@@ -15,12 +15,14 @@ function selectedRecordAccounts(values,kind,options){
  const recent=interactionPrefs().Account||[],accounts=state.refs.Account||[],workflow=state.workflows?.find(w=>w.kind===kind),context=accounts.find(a=>a.AccountID===options.account_id);
  if(!values.account_id){const eligible=a=>!(['card_repay','exchange_repay'].includes(kind)&&context?.AccountTypeID===3&&a.AccountID===context.AccountID)&&!a.isDeleted&&!a.isWriteoff&&!a.isHide&&a.AccountTypeID!==0&&(workflow?.account_types?.length?workflow.account_types.includes(a.AccountTypeID):kind.startsWith('fund_')?a.AccountTypeID===10:true);values.account_id=[context,...recent.map(id=>accounts.find(a=>a.AccountID===id))].find(a=>a&&eligible(a))?.AccountID||''}
  if(kind.startsWith('fund_')&&!values.to_account_id){const settings=(state.refs.OpenFund||[]).find(s=>s.AccountID===values.account_id),cash=settings?.FundAccountID;values.to_account_id=cash&&cash!=='ACCOUNT0000000000000000000000000'?cash:values.account_id}
+ if(/^(wealth|money)_/.test(kind)&&!values.to_account_id){const table=kind.startsWith('wealth_')?'BankFinanc':'MoneyFund',cash=(state.refs[table]||[]).find(s=>s.AccountID===values.account_id)?.FundAccountID;values.to_account_id=cash&&!/^ACCOUNT0+$/.test(cash)&&cash!==values.account_id?cash:typeof wealthAmountAdjustmentsAvailable==='function'&&wealthAmountAdjustmentsAvailable(kind.startsWith('wealth_')?15:20)?values.account_id:''}
  if(context&&['card_repay','exchange_repay'].includes(kind)&&context.AccountTypeID===3)values.to_account_id=context.AccountID;
  return values;
 }
 function rejectStoppedRecordAccount(account){const message='账户“'+account.AccountName+'”已停用，请先在账户资料中恢复后再记账';if($('#modal')?.open)$('#modalError').textContent=message;else notice(message)}
 async function openRecordForm(existing=null,options={}){
  if(!writable())return notice('当前账本权限为只读');
+ const context=bookReadContext();
  let kind=existing?.kind||options.kind||'expense',values=selectedRecordAccounts({...options.defaults,...existing},kind,options),requestID=crypto.randomUUID(),committed=null,busy=false;
  if(!existing){const closed=(state.refs.Account||[]).find(a=>a.isWriteoff&&[options.account_id,values.account_id,values.to_account_id,values.fee_account_id].includes(a.AccountID));if(closed)return rejectStoppedRecordAccount(closed)}
  const daily=['income','expense'].includes(kind),fund=kind.startsWith('fund_'),workflow=state.workflows?.find(w=>w.kind===kind),prefs=interactionPrefs(),recordPrefs=recordingPreferences();
@@ -36,7 +38,7 @@ async function openRecordForm(existing=null,options={}){
  if(['transfer','exchange','fund_buy','fund_sell','fund_dividend'].includes(kind))content+=select('to_account_id',fund?'资金账户':'转入账户',opt('','请选择账户')+accountOptions(values.to_account_id));
  if(fund)content+=select('fund_id','基金',workflowOptions((state.refs.Fund||[]).filter(f=>f.FundID!=='FUND0000000000000000000000000000'),'FundID','FundName',values.fund_id));
  if(kind==='refund')content+='<div><label>原始收支</label><input type="hidden" name="original_id" value="'+esc(values.original_id||'')+'"><button type="button" id="refundSourceChoose" class="refund-source-choice">选择原始收支</button><p id="refundSourceInfo" class="file-info">可按备注、分类、账户和日期查找全部原交易。</p></div>';
- if(['transfer','exchange','refund','balance','fund_dividend'].includes(kind))content+=input('amount',kind==='balance'?(state.refs.Account.find(a=>a.AccountID===values.account_id)?.AccountTypeID===10?'调整后的可用资金':'调整后的账户余额'):'金额',values.amount||'',`type="number" inputmode="decimal" step="0.01" ${kind==='balance'?'':'min="0.01"'} required`);
+ if(['transfer','exchange','refund','balance','fund_dividend'].includes(kind))content+=input('amount',kind==='balance'?([10,15,20].includes(Number(state.refs.Account.find(a=>a.AccountID===values.account_id)?.AccountTypeID))?'调整后的可用资金':'调整后的账户余额'):'金额',values.amount||'',`type="number" inputmode="decimal" step="0.01" ${kind==='balance'?'':'min="0.01"'} required`);
  if(kind==='exchange')content+=input('to_amount','转入金额',values.to_amount||'','type="number" min="0.01" step="0.01" required');
  if(kind==='transfer')content+=input('discount','优惠金额',values.discount||'0','type="number" min="0" step="0.01"');
  if(['transfer','exchange','fund_buy','fund_sell','fund_reinvest'].includes(kind))content+=input('fee','手续费',values.fee||'0','type="number" min="0" step="0.01"');
@@ -54,6 +56,7 @@ async function openRecordForm(existing=null,options={}){
  if(kind==='split')configurePixiuForm(form,kind,values,options);else{configureAdvancedRecording(form,kind,values);configurePixiuForm(form,kind,values,options)}enhanceAccountSelects(form);enhanceRecordPickers(form);
  if(typeof bindSecurityTradeFees==='function')bindSecurityTradeFees(form,kind,values,!!existing);
  if(kind.startsWith('fund_'))bindFundDefaultCash(form,!!existing);
+ if(typeof bindAmortizationFields==='function')bindAmortizationFields(form,existing);
  if(daily)form.elements.category_id.addEventListener('change',()=>{applyRecordingCategoryAccount(form);const category=state.refs.Subject.find(c=>c.SubjectID===form.elements.category_id.value);if(category){kind=category.SubjectType===1?'income':'expense';form.elements.kind.value=kind;$('#recordDirection').textContent=kind==='income'?'收入':'支出';$('#recordDirection').className='record-direction '+kind}});
  $('.modal-buttons').innerHTML='<button type="button" id="cancelRecord">取消</button><span class="spacer"></span>'+recordingSaveButtons(existing,kind,recordPrefs);bindRecordingSubmitDefault(form);
  const signature=()=>JSON.stringify({fields:[...new FormData(form)].filter(([key])=>key!=='save_mode').map(([key,value])=>[key,value instanceof File?value.name+':'+value.size:value]),lines:[...form.querySelectorAll('.pixiu-split-row,.pixiu-payment-row')].map(row=>[...row.querySelectorAll('input,select')].map(el=>el.value))});let initial=signature();
@@ -61,13 +64,16 @@ async function openRecordForm(existing=null,options={}){
  if($('#changeRecordKind'))$('#changeRecordKind').onclick=()=>openRecordMenu(options);
  form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;state.recordBusy=true;$('#modalError').textContent='';form.querySelectorAll('.modal-buttons button').forEach(b=>b.disabled=true);
  try{
-  if(!committed){validateRecordChoices(form);const data=new FormData(form),files=data.getAll('new_attachment').filter(f=>f instanceof File&&f.name);if(files.some(f=>f.size>10*1024*1024))throw Error('附件超过 10 MB，请重新选择');const op=collectRecordOperation(data,existing,requestID);const result=await submitRecordOperation(op,existing,files.length>0);committed={result,op,files,uploaded:0};rememberChoice('Account',op.account_id);rememberChoice('Subject',op.category_id);rememberRecordedCategory(op);}
-  while(committed.uploaded<committed.files.length){await uploadRecordFile(committed.result.id,committed.files[committed.uploaded]);committed.uploaded++}
+  if(!context.current())throw Error('账本已切换，请重新打开记账表单');
+  if(!committed){validateRecordChoices(form);const data=new FormData(form),files=data.getAll('new_attachment').filter(f=>f instanceof File&&f.name);if(files.some(f=>f.size>10*1024*1024))throw Error('附件超过 10 MB，请重新选择');const op=collectRecordOperation(data,existing,requestID);if(typeof validateInstallmentPlanBeforeSave==='function')validateInstallmentPlanBeforeSave(form);if(typeof validateAmortizationBeforeSave==='function')validateAmortizationBeforeSave(form);const result=await submitRecordOperation(op,existing,files.length>0);committed={result,op,files,uploaded:0};if(!context.current()||!form.isConnected)return;rememberChoice('Account',op.account_id);rememberChoice('Subject',op.category_id);rememberRecordedCategory(op);}
+  while(committed.uploaded<committed.files.length){if(!context.current()||!form.isConnected)return;await uploadRecordFile(committed.result.id,committed.files[committed.uploaded]);committed.uploaded++}
+  if(!context.current()||!form.isConnected)return;
+  $('#recordSaveStatus').textContent=committed.result.queued?'已加入待同步队列，正在刷新账本…':'账目已保存，正在刷新账本…';
+  await preload();if(!context.current()||!form.isConnected)return;await render();if(!context.current()||!form.isConnected)return;
   const keep=e.submitter?.value==='continue',saved=committed;state.recordCloseGuard=null;
   if(keep){const defaults=recordingNextDefaults(saved.op,daily,recordPrefs);await openRecordForm(null,{...options,kind:saved.op.kind,defaults});$('#recordSaveStatus').textContent=saved.result.queued?'已保存到待同步队列，请继续录入':'已保存，请继续录入';$('#modalForm').elements.amount?.focus()}
   else{$('#modal').close();notice(saved.result.queued?'账目已保存，联网后自动同步':'已保存')}
-  await preload();await render();
- }catch(err){$('#modalError').textContent=(committed?'账目已保存。':'')+(kind.startsWith('futures_')&&err.status===409?'期货品种或这笔账目已变化，请重新打开核对乘数、保证金与费用。':err.message);if(committed){form.querySelectorAll('input,select,textarea,button:not(.modal-buttons button)').forEach(el=>el.disabled=true);$('#cancelRecord').textContent='关闭';state.recordCloseGuard=()=>true;$('#recordSaveStatus').textContent='再次保存仅重试附件，不会重复记账。'}}
+ }catch(err){if(!form.isConnected||!context.current())return;$('#modalError').textContent=(committed?'账目已保存。':'')+(kind.startsWith('futures_')&&err.status===409?'期货品种或这笔账目已变化，请重新打开核对乘数、保证金与费用。':err.message);if(committed){form.querySelectorAll('input,select,textarea,button:not(.modal-buttons button)').forEach(el=>el.disabled=true);$('#cancelRecord').textContent='关闭';state.recordCloseGuard=()=>true;$('#recordSaveStatus').textContent='再次保存只重试未完成的附件或刷新账本，不会重复记账。'}}
  finally{busy=false;state.recordBusy=false;if(form.isConnected)form.querySelectorAll('.modal-buttons button').forEach(b=>b.disabled=false)}
  };
  form.querySelector(daily?(form.elements.category_id.value?'[name="amount"]':'[name="category_id"] + .record-choice'):'#operationFields input:not([type="hidden"]),#operationFields button.record-choice')?.focus();
@@ -81,6 +87,8 @@ function collectRecordOperation(form,existing,requestID){
  if(op.kind==='refund'&&!op.original_id)throw Error('请选择原始收支');
  if(op.kind==='split'){op.splits=[...document.querySelectorAll('.split-row')].map(el=>({kind:el.querySelector('[data-split-kind]').value,category_id:el.querySelector('[data-split-category]').value,amount:el.querySelector('[data-split-amount]').value,remark:el.querySelector('[data-split-remark]').value}));if(!op.splits.length)throw Error('请至少添加一项收支')}
  if(typeof collectSecurityTradeFees==='function')collectSecurityTradeFees(op,form);
+ if(typeof collectInstallmentFields==='function')collectInstallmentFields(op,form);
+ if(typeof collectAmortizationFields==='function')collectAmortizationFields(op,form);
  return collectAdvancedOperation(op,form);
 }
 function addRecordSplit(v){const div=document.createElement('div');div.className='form-array split-row';div.innerHTML='<div class="form-grid">'+select('','类型',opt('expense','支出',v.kind!=='income')+opt('income','收入',v.kind==='income')).replace('<select ','<select data-split-kind ')+select('','分类',opt('','请选择')+categoryOptions(v.category_id,v.kind)).replace('<select ','<select data-split-category required ')+input('','金额',v.amount||'','type="number" min="0.01" step="0.01" required data-split-amount')+'</div>'+input('','备注',v.remark||'','data-split-remark')+'<button type="button" class="small danger" data-remove-split>移除</button>';$('#splitRows').append(div);div.querySelector('[data-split-kind]').onchange=e=>{const source=div.querySelector('[data-split-category]');source.innerHTML=opt('','请选择')+categoryOptions('',e.target.value);source.dispatchEvent(new Event('change'))};div.querySelector('[data-remove-split]').onclick=()=>div.remove()}

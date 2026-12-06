@@ -1,6 +1,9 @@
 package pixiucore
 
-import "errors"
+import (
+	"errors"
+	"strings"
+)
 
 var reportMetricLabels = map[string]string{
 	"refund": "退款", "refund_out": "收入退回", "discount": "优惠",
@@ -18,8 +21,8 @@ func reportEventSource(q ReportDetailQuery) (string, []any, error) {
 	const normal = ` FROM TransNormal n JOIN Trans t ON t.TransID=n.TransID LEFT JOIN Account a ON a.AccountID=n.AccountID LEFT JOIN Currency c ON c.EnAbbr=a.Currency WHERE n.isDeleted=0 AND t.isDeleted=0`
 	const transfer = ` FROM TransFer n JOIN Trans t ON t.TransID=n.TransID LEFT JOIN Account a ON a.AccountID=n.FrAccountID LEFT JOIN Currency c ON c.EnAbbr=a.Currency LEFT JOIN Account ta ON ta.AccountID=n.ToAccountID LEFT JOIN Currency tc ON tc.EnAbbr=ta.Currency WHERE n.isDeleted=0 AND t.isDeleted=0`
 	const debt = ` FROM TransDebt n JOIN Trans t ON t.TransID=n.TransID LEFT JOIN Account a ON a.AccountID=n.AccountID LEFT JOIN Currency c ON c.EnAbbr=a.Currency WHERE n.isDeleted=0 AND t.isDeleted=0`
-	const credited = `COALESCE((SELECT SUM(x.AmountIn*COALESCE(xc.RMBPrice,1)) FROM TransDebtAccount x LEFT JOIN Account xa ON xa.AccountID=x.AccountID LEFT JOIN Currency xc ON xc.EnAbbr=xa.Currency WHERE x.TransID=t.TransID AND x.isDeleted=0),0)`
-	const repaid = `COALESCE((SELECT SUM(x.AmountOut*COALESCE(xc.RMBPrice,1)) FROM TransDebt x LEFT JOIN Account xa ON xa.AccountID=x.AccountID LEFT JOIN Currency xc ON xc.EnAbbr=xa.Currency WHERE x.TransID=t.TransID AND x.isDeleted=0),0)`
+	credited := `(SELECT ` + reportSumSQL(reportConvertSQL("x.AmountIn", "xc.RMBPrice")) + ` FROM TransDebtAccount x LEFT JOIN Account xa ON xa.AccountID=x.AccountID LEFT JOIN Currency xc ON xc.EnAbbr=xa.Currency WHERE x.TransID=t.TransID AND x.isDeleted=0)`
+	repaid := `(SELECT ` + reportSumSQL(reportConvertSQL("x.AmountOut", "xc.RMBPrice")) + ` FROM TransDebt x LEFT JOIN Account xa ON xa.AccountID=x.AccountID LEFT JOIN Currency xc ON xc.EnAbbr=xa.Currency WHERE x.TransID=t.TransID AND x.isDeleted=0)`
 	args := []any{}
 	rows := ""
 	switch q.Metric {
@@ -28,19 +31,19 @@ func reportEventSource(q ReportDetailQuery) (string, []any, error) {
 		if q.Metric == "refund_out" {
 			field = "n.AmountOut"
 		}
-		rows = `SELECT n.TransID,` + field + `*COALESCE(c.RMBPrice,1) Amount` + normal + ` AND n.RefundTransID<>'' AND ` + field + `<>0`
+		rows = `SELECT n.TransID,` + reportConvertSQL(field, "c.RMBPrice") + ` Amount` + normal + ` AND n.RefundTransID<>'' AND ` + field + `<>0`
 	case "discount":
-		rows = `SELECT n.TransID,n.DeductionAmount*COALESCE(c.RMBPrice,1) Amount` + normal + ` AND n.DeductionAmount<>0 UNION ALL SELECT n.TransID,n.DeductionAmount*COALESCE(tc.RMBPrice,1) Amount` + transfer + ` AND n.DeductionAmount<>0`
+		rows = `SELECT n.TransID,` + reportConvertSQL("n.DeductionAmount", "c.RMBPrice") + ` Amount` + normal + ` AND n.DeductionAmount<>0 UNION ALL SELECT n.TransID,` + reportConvertSQL("n.DeductionAmount", "tc.RMBPrice") + ` Amount` + transfer + ` AND n.DeductionAmount<>0`
 	case "transfer", "recharge":
 		kind := "4"
 		if q.Metric == "recharge" {
 			kind = "95"
 		}
-		rows = `SELECT n.TransID,n.Amount*COALESCE(c.RMBPrice,1) Amount` + transfer + ` AND t.TranstypeID=` + kind
+		rows = `SELECT n.TransID,` + reportConvertSQL("n.Amount", "c.RMBPrice") + ` Amount` + transfer + ` AND t.TranstypeID=` + kind
 	case "borrow", "lend", "repayment", "collection", "reimbursement_repaid":
 		fields := map[string]string{"borrow": "n.AmountOut", "lend": "n.AmountIn", "repayment": "n.AmountIn", "collection": "n.AmountOut", "reimbursement_repaid": "n.AmountOut"}
 		kinds := map[string]string{"borrow": "34", "lend": "33", "repayment": "35", "collection": "36", "reimbursement_repaid": "84"}
-		rows = `SELECT n.TransID,` + fields[q.Metric] + `*COALESCE(c.RMBPrice,1) Amount` + debt + ` AND t.TranstypeID=` + kinds[q.Metric]
+		rows = `SELECT n.TransID,` + reportConvertSQL(fields[q.Metric], "c.RMBPrice") + ` Amount` + debt + ` AND t.TranstypeID=` + kinds[q.Metric]
 	case "reimbursement_credited", "reimbursement_difference":
 		amount := credited
 		if q.Metric == "reimbursement_difference" {
@@ -48,15 +51,17 @@ func reportEventSource(q ReportDetailQuery) (string, []any, error) {
 		}
 		rows = `SELECT t.TransID,` + amount + ` Amount FROM Trans t WHERE t.TranstypeID=84 AND t.isDeleted=0`
 	case "reimbursement_pending":
-		rows = `SELECT n.TransID,MAX(0,n.AmountIn+n.AmountOut-COALESCE((SELECT SUM(r.principal) FROM _ledger_reimbursements r JOIN Trans rt ON rt.TransID=r.trans_id WHERE r.original_id=n.TransID AND rt.isDeleted=0 AND rt.TransDate<=?),0))*COALESCE(c.RMBPrice,1) Amount` + debt + ` AND t.TranstypeID=83 AND t.TransDate<=? AND (n.ReimburseTransID='' OR NOT EXISTS(SELECT 1 FROM Trans rt WHERE rt.TransID=n.ReimburseTransID AND rt.isDeleted=0 AND rt.TransDate<=?))`
+		pending := `(SELECT d.*,MAX(0,d.AmountIn+d.AmountOut-COALESCE((SELECT SUM(r.principal) FROM _ledger_reimbursements r JOIN Trans rt ON rt.TransID=r.trans_id WHERE r.original_id=d.TransID AND rt.isDeleted=0 AND rt.TransDate<=?),0)) PendingAmount FROM TransDebt d) n`
+		rows = `SELECT n.TransID,` + reportConvertSQL("n.PendingAmount", "c.RMBPrice") + ` Amount` + strings.Replace(debt, "FROM TransDebt n", "FROM "+pending, 1) + ` AND t.TranstypeID=83 AND t.TransDate<=? AND (n.ReimburseTransID='' OR NOT EXISTS(SELECT 1 FROM Trans rt WHERE rt.TransID=n.ReimburseTransID AND rt.isDeleted=0 AND rt.TransDate<=?))`
 		args = append(args, q.End, q.End, q.End)
 	}
+	rows = strings.ReplaceAll(rows, "JOIN Currency ", "JOIN ("+reportRatesSQL+") ")
 	source := `SELECT m.TransID,m.Amount,'' SubjectID,0 SubjectType,t.TransDate,t.Tags,t.Remark,
  (SELECT GROUP_CONCAT(DISTINCT x.AccountID) FROM TransBalanceDetail x WHERE x.TransID=m.TransID) AccountIDs,
  (SELECT GROUP_CONCAT(DISTINCT a.AccountName) FROM TransBalanceDetail x JOIN Account a ON a.AccountID=x.AccountID WHERE x.TransID=m.TransID) AccountNames
-	 FROM (SELECT TransID,SUM(Amount) Amount FROM (` + rows + `) GROUP BY TransID) m JOIN Trans t ON t.TransID=m.TransID`
+	 FROM (SELECT TransID,` + reportSumSQL("Amount") + ` Amount FROM (` + rows + `) GROUP BY TransID) m JOIN Trans t ON t.TransID=m.TransID`
 	if q.Metric == "reimbursement_pending" {
-		source += " WHERE m.Amount>0"
+		source += " WHERE m.Amount>0 OR m.Amount IS NULL"
 	}
 	return source, args, nil
 }

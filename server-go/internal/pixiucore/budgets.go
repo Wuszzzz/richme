@@ -230,6 +230,7 @@ func ruleProgress(tx *sql.Tx, v BudgetRule, at string) (map[string]any, error) {
 		return nil, e
 	}
 	spent, previous := 0.0, 0.0
+	unknownSpent, unknownPrevious := 0, 0
 	for _, r := range rows {
 		id := fmt.Sprint(r["SubjectID"])
 		included := len(roots) == 0
@@ -264,8 +265,14 @@ func ruleProgress(tx *sql.Tx, v BudgetRule, at string) (map[string]any, error) {
 		}
 		amount := number(r["Amount"])
 		if fmt.Sprint(r["TransDate"]) < begin {
+			if r["Amount"] == nil {
+				unknownPrevious++
+			}
 			previous += amount
 		} else {
+			if r["Amount"] == nil {
+				unknownSpent++
+			}
 			spent += amount
 		}
 	}
@@ -273,7 +280,7 @@ func ruleProgress(tx *sql.Tx, v BudgetRule, at string) (map[string]any, error) {
 	if v.Rollover {
 		carry = total*float64(index) - previous
 	}
-	return map[string]any{"configured": true, "id": v.ID, "name": v.Name, "period": v.Period, "start": begin, "end": end, "total": round2(total + carry), "base_amount": total, "carry": round2(carry), "spent": round2(spent), "remaining": round2(total + carry - spent), "rule": v}, nil
+	return map[string]any{"configured": true, "id": v.ID, "name": v.Name, "period": v.Period, "start": begin, "end": end, "total": (reportAggregate{Known: total + carry, Missing: unknownPrevious}).value(), "base_amount": total, "carry": (reportAggregate{Known: carry, Missing: unknownPrevious}).value(), "spent": (reportAggregate{Known: spent, Missing: unknownSpent}).value(), "remaining": (reportAggregate{Known: total + carry - spent, Missing: unknownPrevious + unknownSpent}).value(), "unconverted": unknownPrevious + unknownSpent, "rule": v}, nil
 }
 func (s *Store) BudgetRules(ctx context.Context, at string) ([]map[string]any, error) {
 	if !ValidDate(at) {

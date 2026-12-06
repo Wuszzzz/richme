@@ -38,6 +38,8 @@ go run ./cmd/ledger
 
 项目仍在持续开发。现有录入流程覆盖已整理的交易类型，但复杂计息、原始格式迁移、行情来源、Android 真机与离线业务仍需结合实际场景验证。投资相关功能用于记账和分析，不会向银行、基金公司或交易所下单。
 
+最新版本：[0.75.0 更新说明](docs/releases/0.75.0.md)，包含查询与报表、计划与待摊、离线恢复以及导航和同步状态改进。
+
 ## 存储与同步
 
 一个服务实例管理一个账号索引库和多个独立 SQLite 账本。不同设备、同一账本的成员通过同一个服务端读写数据。
@@ -52,6 +54,8 @@ go run ./cmd/ledger
 - [查询与业务 API](docs/api.md)
 - [自部署、备份与恢复](docs/deployment.md)
 - [结构与兼容性](docs/architecture.md)
+- [剩余计划收支](docs/planned-assets.md)
+- [完成度与后续验收](docs/development-status.md)
 
 ## 开发检查
 

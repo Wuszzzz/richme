@@ -76,7 +76,7 @@ func (s *Store) ApplyCompatibility(ctx context.Context) error {
 	defer tx.Rollback()
 	var version string
 	e = tx.QueryRow("SELECT value FROM _ledger_meta WHERE key='compatibility_version'").Scan(&version)
-	if e == nil && version == "12" {
+	if e == nil && version == "13" {
 		return nil
 	}
 	if e != nil && e != sql.ErrNoRows {
@@ -93,7 +93,7 @@ func (s *Store) ApplyCompatibility(ctx context.Context) error {
 			return e
 		}
 	}
-	if _, e = tx.Exec("INSERT INTO _ledger_meta VALUES ('compatibility_version','12') ON CONFLICT(key) DO UPDATE SET value=excluded.value"); e != nil {
+	if _, e = tx.Exec("INSERT INTO _ledger_meta VALUES ('compatibility_version','13') ON CONFLICT(key) DO UPDATE SET value=excluded.value"); e != nil {
 		return e
 	}
 	return tx.Commit()

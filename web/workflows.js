@@ -1,7 +1,7 @@
 'use strict';
 async function loadWorkflowLibrary(){
  const context=bookReadContext(),data=await api(context.root+'/workflows');if(!context.current())return;
- state.workflows=data.workflows;state.transactionTypes=data.transaction_types;
+ state.workflows=data.workflows;state.transactionTypes=data.transaction_types;state.workflowFeatures=data.features||{};
  for(const w of state.workflows)operationNames[w.kind]=w.name;
 }
 function operationChoices(selected){
@@ -12,11 +12,13 @@ function operationChoices(selected){
 const workflowObjectTypes={object_security:['Bond','BondID','BondName'],object_metal:['MetalProduct','MetalProductID','MetalProductName'],object_crypto:['Crypto','CryptoID','CryptoName'],object_bond:['DebentureProduct','DebentureProductID','DebentureProductName'],object_bank:['BankProduct','BankProductID','BankProductName'],object_item:['Sku','SkuID','SkuName'],object_futures:['ProductFutures','ProductFuturesID','ProductFuturesName']};
 function workflowOptions(rows,key,title,selected){return opt('','请选择',!selected)+rows.map(r=>opt(r[key],r[title]||r[key],r[key]===selected)).join('')}
 function renderWorkflowFields(kind,existing){
+ if(typeof amortizationEnabled==='function'&&amortizationEnabled(kind,existing))return renderAmortizationFields(kind,existing||{});
  const w=state.workflows.find(w=>w.kind===kind),values=existing||{},accounts=(state.refs.Account||[]).filter(a=>!a.isDeleted&&a.AccountTypeID!==0),eligible=accounts.filter(a=>(!a.isWriteoff||a.AccountID===values.account_id)&&(!w.account_types?.length||w.account_types.includes(a.AccountTypeID)));
  let html='<div class="form-grid">'+select('account_id',w.account_types?.length?'业务账户':'转出账户',workflowOptions(eligible,'AccountID','AccountName',values.account_id));
  const fields=[...w.fields];if(kind==='bond_expire'&&Number(values.interest||0)&&!fields.includes('interest'))fields.splice(fields.indexOf('price')+1,0,'interest');if(['bond_cash','bond_expire'].includes(kind)&&Number(values.fee||0)&&!fields.includes('fee'))fields.push('fee');
  for(const field of fields){
-  if(field==='to_account_id')html+=select(field,['TransFer','TransExchange'].includes(w.table)?'转入账户':'资金账户',workflowOptions(accounts.filter(a=>!a.isWriteoff||a.AccountID===values[field]),'AccountID','AccountName',values[field]));
+  if(field==='fee'&&['installment_purchase','installment_bill'].includes(kind)&&state.workflowFeatures?.installment_plan)continue;
+  if(field==='to_account_id')html+=select(field,['TransFer','TransExchange'].includes(w.table)?'转入账户':'资金账户',workflowOptions(/^(wealth|money)_/.test(kind)?wealthTradeCashAccounts(values.account_id,values[field]):accounts.filter(a=>!a.isWriteoff||a.AccountID===values[field]),'AccountID','AccountName',values[field]));
   else if(field==='object_holding')html+=select('object_id','投资产品',holdingObjectOptions(values.account_id,values.object_id||values.fund_id));
   else if(field.startsWith('category_')){if(field==='category_auto')continue;html+=select('category_id',field==='category_income'?'收入分类':'支出分类',categoryOptions(values.category_id,field==='category_income'?'income':'expense'))}
   else if(workflowObjectTypes[field]){const[table,key,title]=workflowObjectTypes[field];html+=select('object_id','产品',workflowOptions(state.refs[table]||[],key,title,values.object_id))}
@@ -34,11 +36,11 @@ function renderWorkflowFields(kind,existing){
   else if(field==='reinvest')html+=select(field,'红利去向',opt('false','转入资金账户',!values.reinvest)+opt('true','红利再投',!!values.reinvest));
   else{
    const fractional=(['quantity','to_quantity','price','to_price'].includes(field)||field==='interest'&&kind.startsWith('bond_')),optional=['fee','discount','interest'].includes(field),negative=field==='interest'&&kind==='wealth_sell'||field==='cost'&&kind==='holding_adjust';
-   const names={amount:kind.startsWith('debt_')?'本金金额':kind==='bond_interest'?'实际利息总额':'金额',settlement_fee:'提前结清费用',fee:'手续费',discount:'优惠金额',interest:kind==='bond_expire'?'原每份计息（并入全价后清零）':kind.startsWith('bond_')?'每份计息':kind==='wealth_sell'?'本次收益（可负）':'本次利息',cost:kind==='holding_adjust'?'调整后的总成本（可负）':'出售部分的账面成本',quantity:kind==='fund_convert'?'转出份额':'数量',price:kind==='bond_expire'?'全价':kind.startsWith('bond_')?'净价':kind==='fund_convert'?'转出净值':'成交价格',to_quantity:'转入份额',to_price:'转入净值'};
-   html+=input(field,names[field]||field,values[field]??(optional?'0':''),`type="number" inputmode="decimal" step="${fractional?'0.00000001':'0.01'}" ${negative?'':`min="${optional?'0':fractional?'0.00000001':'0.01'}"`} ${optional?'':'required'}`);
+   const names={amount:kind.startsWith('debt_')?'本金金额':kind==='bond_interest'?'实际利息总额':'金额',settlement_fee:'提前结清费用',fee:'手续费',discount:'优惠金额',interest:kind==='bond_expire'?'原每份计息（并入全价后清零）':kind.startsWith('bond_')?'每份计息':kind==='wealth_sell'?'本次收益（可负）':kind==='wealth_dividend'?'分红金额':'本次利息',cost:['wealth_adjust','money_adjust'].includes(kind)?'调整后的持有金额':kind==='holding_adjust'?'调整后的总成本（可负）':'出售部分的账面成本',quantity:kind==='fund_convert'?'转出份额':'数量',price:kind==='bond_expire'?'全价':kind.startsWith('bond_')?'净价':kind==='fund_convert'?'转出净值':'成交价格',to_quantity:'转入份额',to_price:'转入净值'};
+   html+=input(field,names[field]||field,values[field]??(optional?'0':''),`type="number" inputmode="decimal" step="${fractional?'0.00000001':'0.01'}" ${negative?'':`min="${optional||['wealth_adjust','money_adjust'].includes(kind)&&field==='cost'?'0':fractional?'0.00000001':'0.01'}"`} ${optional?'':'required'}`);
   }
  }
- html+='</div>';if(kind.startsWith('futures_')&&values.contract_id)html+='<input type="hidden" name="contract_id" value="'+esc(values.contract_id)+'">';
+ html+='</div>';if(typeof installmentFieldsHTML==='function')html+=installmentFieldsHTML(kind,values);if(kind.startsWith('futures_')&&values.contract_id)html+='<input type="hidden" name="contract_id" value="'+esc(values.contract_id)+'">';
  if(!eligible.length)html+='<div class="note">请先在资产中创建对应类型的账户，再录入这项业务。</div>';
  if(w.note)html+='<div class="note">'+esc(w.note)+'</div>';
  if(['bond_buy','bond_sell','bond_cash','bond_expire'].includes(kind))html+='<p id="bondAmountPreview" class="note" role="status"></p>';
@@ -59,7 +61,9 @@ function bindWorkflowFields(existing){
 
  document.querySelectorAll('#operationFields select').forEach(el=>el.required=true);
  if($('#modalForm').elements.kind.value==='holding_adjust'){const select=$('#modalForm').elements.account_id;select.addEventListener('change',()=>{$('#modalForm').elements.object_id.innerHTML=holdingObjectOptions(select.value,'')});$('#modalForm').elements.quantity.min='0';$('#modalForm').elements.cost.removeAttribute('min');}
+ if(/^(wealth|money)_/.test($('#modalForm').elements.kind.value))bindWealthTradeCash($('#modalForm'));
  if(typeof bindFuturesTrade==='function')bindFuturesTrade($('#modalForm'),existing);bindCryptoQuantity($('#modalForm'));if(typeof bindBondTrade==='function')bindBondTrade($('#modalForm'));
+ if(typeof bindInstallmentPlan==='function')bindInstallmentPlan($('#modalForm'),existing);
  const preview=$('#conversionPreview');if(!preview)return;
  $('#operationFields').oninput=()=>{const f=$('#modalForm').elements;const gross=Number(f.quantity.value)*Number(f.price.value),dest=Number(f.to_quantity.value)*Number(f.to_price.value),refund=Math.round(gross*100)/100-Math.round(dest*100)/100-Number(f.fee.value||0);preview.textContent=`转出 ${money(gross)} − 转入 ${money(dest)} − 费用 ${money(f.fee.value||0)} = 退回 ${money(refund)}。最终以服务端按分计算的结果为准。`};
 }

@@ -20,6 +20,7 @@ func (s *Server) registerNative(m *http.ServeMux) {
 	m.HandleFunc("GET /api/books/{book}/native/accounts/{key}/fund-workspace", s.protected(s.nativeFundWorkspace))
 	m.HandleFunc("GET /api/books/{book}/native/accounts/{key}/transactions/export", s.protected(s.nativeAccountLedger))
 	m.HandleFunc("GET /api/books/{book}/native/funds/{key}/nav-history", s.protected(s.nativeFundNAVHistory))
+	m.HandleFunc("GET /api/books/{book}/native/funds/{key}/market-reference", s.protected(s.nativeFundMarket))
 	m.HandleFunc("GET /api/books/{book}/native/transaction-statuses", s.protected(s.nativeTransactionStatuses))
 	m.HandleFunc("PUT /api/books/{book}/native/transactions/{key}/status", s.protected(s.nativeSetTransactionStatus))
 	m.HandleFunc("GET /api/books/{book}/native/accounts/{key}/transactions", s.protected(s.nativeAccountLedger))
@@ -41,6 +42,7 @@ func (s *Server) registerNative(m *http.ServeMux) {
 	m.HandleFunc("GET /api/books/{book}/native/transactions/{key}", s.protected(s.nativeReadOperation))
 	m.HandleFunc("GET /api/books/{book}/native/categories/{key}/transactions", s.protected(s.nativeCategoryTransactions))
 	m.HandleFunc("POST /api/books/{book}/native/funds/{key}/refresh-nav", s.protected(s.nativeRefreshNAV))
+	m.HandleFunc("POST /api/books/{book}/native/funds/{key}/nav-refresh-review", s.protected(s.nativeFundNAVReview))
 	m.HandleFunc("GET /api/books/{book}/native/export", s.protected(s.nativeExport))
 	m.HandleFunc("GET /api/books/{book}/native/operations", s.protected(s.nativeOperationTypes))
 	m.HandleFunc("POST /api/books/{book}/native/transactions", s.protected(s.nativeCreateOperation))
@@ -491,7 +493,11 @@ func (s *Server) nativeRefreshNAV(w http.ResponseWriter, r *http.Request, u *ide
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
-	report, e := store.RefreshFundNAV(ctx, r.PathValue("key"), u.ID, pixiucore.EastmoneyNAV{})
+	source := s.fundNAVSource
+	if source == nil {
+		source = pixiucore.EastmoneyNAV{}
+	}
+	report, e := store.RefreshFundNAV(ctx, r.PathValue("key"), u.ID, source)
 	if e != nil {
 		status := 400
 		if errors.Is(e, pixiucore.ErrConflict) {
@@ -547,7 +553,7 @@ func (s *Server) nativeWorkflows(w http.ResponseWriter, r *http.Request, u *iden
 		}
 		coverage = append(coverage, map[string]any{"id": row["TranstypeID"], "name": row["TranstypeName"], "supported": supported})
 	}
-	response(w, 200, map[string]any{"workflows": pixiucore.WorkflowDefinitions(), "operations": types, "transaction_types": coverage})
+	response(w, 200, map[string]any{"workflows": pixiucore.WorkflowDefinitions(), "operations": types, "transaction_types": coverage, "features": map[string]bool{"planned_assets": true, "amount_investment_reports": true, "fund_nav_review": true, "account_ledger_query": true, "journal_query": true, "transaction_report_scope": true, "schedule_rules": true, "schedule_batches": true, "fund_market_reference": true, "installment_plan": true, "installment_execution": true, "amortization_plan": true, "legacy_plan_review": true, "schedule_remainder": true}})
 }
 func (s *Server) nativePortfolio(w http.ResponseWriter, r *http.Request, u *identity) {
 	if !authorize(w, s.DB, r.PathValue("book"), u, "") {
@@ -610,9 +616,9 @@ func (s *Server) nativeAccountLedger(w http.ResponseWriter, r *http.Request, u *
 		return
 	}
 	values := r.URL.Query()
-	q := pixiucore.Query{Limit: 50, Start: values.Get("start"), End: values.Get("end"), Search: values.Get("search"), Filters: map[string]string{"fund_id": values.Get("fund_id"), "object_id": values.Get("object_id"), "status": values.Get("status")}}
-	for _, key := range []string{"limit", "offset"} {
-		if raw := values.Get(key); raw != "" {
+	q := pixiucore.Query{Limit: 50, Start: values.Get("start"), End: values.Get("end"), Search: values.Get("search"), Filters: map[string]string{"fund_id": values.Get("fund_id"), "object_id": values.Get("object_id"), "status": values.Get("status"), "type": values.Get("type"), "category": values.Get("category"), "tag": values.Get("tag"), "cash_flow": values.Get("cash_flow"), "scope": values.Get("scope"), "sort": values.Get("sort"), "etag": values.Get("etag")}}
+	for key, raw := range map[string]string{"limit": values.Get("limit"), "offset": values.Get("offset")} {
+		if raw != "" {
 			n, e := strconv.Atoi(raw)
 			if e != nil {
 				problem(w, 400, "分页参数无效")
@@ -634,8 +640,9 @@ func (s *Server) nativeAccountLedger(w http.ResponseWriter, r *http.Request, u *
 		result, e = store.AccountLedger(ctx, r.PathValue("key"), q)
 	}
 	if e != nil {
-		problem(w, 400, e.Error())
+		depositError(w, e)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	response(w, 200, result)
 }

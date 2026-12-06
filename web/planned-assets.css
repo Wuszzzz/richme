@@ -1,0 +1,23 @@
+.planned-assets{border-top:1px solid var(--line);padding-top:22px;margin-top:22px;min-width:0}
+.planned-assets-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.planned-assets-heading h3{margin:0 0 8px;font-size:15px}
+.planned-assets-heading p{color:var(--muted);font-size:12px;line-height:1.7;margin:0}
+.planned-assets-heading>button{flex:none;font-size:12px}
+.planned-assets-tabs{display:flex;gap:8px;margin:16px 0}
+.planned-assets-tabs button{font-size:12px}
+.planned-assets-tabs button[aria-pressed=true]{color:var(--blue);background:var(--canvas);border-color:var(--blue)}
+.planned-asset-row{display:flex;justify-content:space-between;gap:18px;padding:17px 0;border-bottom:1px solid var(--line)}
+.planned-asset-row>div{min-width:0}
+.planned-asset-row>div:first-child{flex:1}
+.planned-asset-row>div:last-child{text-align:right}
+.planned-asset-row b,.planned-asset-row strong{display:block;font-size:13px;font-weight:550;overflow-wrap:anywhere}
+.planned-asset-row small{display:block;font-size:11px;line-height:1.7;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.planned-asset-row button{font-size:11px;padding:5px 9px;margin-top:9px}
+.planned-asset-detail dl{display:grid;grid-template-columns:1fr 1fr;gap:20px 16px;margin:0}
+.planned-asset-detail dt{font-size:12px;color:var(--muted);margin-bottom:8px}
+.planned-asset-detail dd{font-size:14px;margin:0;overflow-wrap:anywhere}
+.schedule-asset-choice{padding:14px;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+.schedule-asset-choice>label{display:flex;gap:10px;align-items:center;margin:0!important}
+.schedule-asset-choice input{width:16px;height:16px;min-height:0;margin:0;flex:none;accent-color:var(--blue)}
+.schedule-asset-choice small{display:block;font-size:11px;line-height:1.7;margin:9px 0 0 26px}
+@media(max-width:600px){.planned-assets-heading{flex-direction:column;gap:12px}.planned-assets .report-detail-summary{gap:10px}.planned-assets .report-detail-summary b{font-size:16px}.planned-asset-row{gap:12px}.planned-asset-detail dl{grid-template-columns:1fr}}

@@ -337,6 +337,9 @@ func (s *Store) DeriveClassifiedBudgetAmounts(ctx context.Context, id, at, start
 	out := []BudgetAmountChange{}
 	for _, c := range d.Plan.Categories {
 		if c.Selected {
+			if c.Unconverted > 0 || (reportAggregate{Known: c.Actual}).value() == nil {
+				return nil, errors.New("来源明细待换算，请补全有效汇率后再按实际发生编制预算")
+			}
 			amount := c.Actual
 			if amount < 0 {
 				amount = 0

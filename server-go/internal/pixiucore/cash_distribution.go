@@ -23,7 +23,7 @@ func (s *Store) AvailableCash(ctx context.Context, date string) (map[string]any,
  SELECT d.AccountID,SUM(d.Balance) AS Balance FROM TransBalanceDetail d JOIN Trans t ON t.TransID=d.TransID WHERE t.isDeleted=0 AND d.TransDate<=? GROUP BY d.AccountID
  ) SELECT a.AccountID AS account_id,a.AccountName AS name,a.AccountTypeID AS type_id,a.Currency AS currency,COALESCE(c.Balance,0) AS balance,r.Rate AS rate
  FROM Account a LEFT JOIN cash c ON c.AccountID=a.AccountID LEFT JOIN rates r ON r.EnAbbr=a.Currency
- WHERE a.isDeleted=0 AND a.isInvestment=0 AND a.AccountTypeID IN (1,2,8,10,14,21,24,66) ORDER BY a.AccountName,a.AccountID LIMIT 100001`, date)
+ WHERE a.isDeleted=0 AND a.isInvestment=0 AND a.AccountTypeID IN (1,2,8,10,14,15,20,21,24,66) ORDER BY a.AccountName,a.AccountID LIMIT 100001`, date)
 	if e != nil {
 		return nil, e
 	}

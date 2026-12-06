@@ -19,12 +19,9 @@ test('a delayed history read cannot reopen a form after switching books or repla
  }
 });
 
-test('a late NAV chart response cannot overwrite another book or a replacement modal',async()=>{
- for(const mode of ['book','form']){
-  let current=true,resolve,draws=0;const form={isConnected:true,elements:{fund:{value:'F'},start:{value:''},end:{value:''}}},graph={innerHTML:''},nodes={'#modal':{classList:{add(){}}},'#modalForm':form,'#modalForm .modal-buttons':{},'#fundNAVClose':{},'#fundNAVHistory':{},'#fundNAVGraph':graph,'#modalError':{}};
-  const ctx=vm.createContext({URLSearchParams,state:{refs:{Fund:[{FundID:'F',FundTypeID:1,FundCode:'000001',FundName:'合成'}]}},$:key=>nodes[key],document:{querySelectorAll:()=>[]},bookReadContext:()=>({root:'/books/A/native',current:()=>current}),api:()=>new Promise(r=>resolve=r),dialog(){},select:()=>'',input:()=>'',opt:()=>'',writable:()=>false,today:()=> '2026-12-05',dateString:d=>d.toISOString().slice(0,10),esc:String});
-  vm.runInContext(source('fund-workspace.js'),ctx);ctx.drawFundNAV=()=>draws++;await ctx.showFundNAVChart('F');if(mode==='book')current=false;else form.isConnected=false;graph.innerHTML='another chart';resolve({rows:[{date:'2025-01-01',price:1}]});await tick();assert.equal(draws,0);assert.equal(graph.innerHTML,'another chart');
- }
+test('fund charts retain the requested product and expose historical and manual entry navigation',async()=>{
+ let options;const ctx=vm.createContext({state:{refs:{Fund:[{FundID:'F1',FundTypeID:1,FundCode:'000001',FundName:'一'},{FundID:'F2',FundTypeID:1,FundCode:'000002',FundName:'二'},{FundID:'money',FundTypeID:0}]}},showHistoricalPriceChart:value=>options=value,showFundNAVHistory(){},writable:()=>true});
+ vm.runInContext(source('fund-workspace.js'),ctx);await ctx.showFundNAVChart('F2');assert.equal(options.selected,'F2');assert.equal(options.products.length,2);assert.equal(options.endpoint('F/2'),'/funds/F%2F2/nav-history');assert.equal(options.kind,'nav');assert.equal(typeof options.edit,'function');await ctx.showFundNAVChart('missing');assert.equal(options.selected,undefined);
 });
 
 function refreshContext(){

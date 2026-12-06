@@ -14,6 +14,41 @@ function app(){
 }
 const rowResult=(rows,total=rows.length)=>({rows,total,columns:[{name:'id',pk:1}]});
 
+for(const failure of [false,true])test('an earlier initialization cannot clear or replace a newer login: '+failure,async()=>{
+ const a=app(),entered=deferred(),release=deferred(),remembered=[],loaded=[];
+ Object.assign(a.context,{rememberOfflineUser:async user=>remembered.push(user.id),applyAppearance(){},updateSyncBadge:async()=>{},syncPending:async()=>{},loadAccountIconLibrary:async()=>{},pushLandingBook(){},resumePushLanding:async()=>{}});
+ a.context.loadBooks=async()=>loaded.push(a.run('state.token'));
+ a.request(async path=>{if(path==='/status')return {initialized:true};if(path==='/me'){const token=a.run('state.token');if(token==='synthetic'){entered.resolve();await release.promise;if(failure)throw Error('old-session-expired');return {id:'old-user',username:'old'}}return {id:'new-user',username:'new'}}throw Error(path)});
+ const old=a.run('init()');await entered.promise;a.run("state.token='replacement';state.user=null");await a.run('init()');release.resolve();await old;
+ assert.equal(a.run('state.token'),'replacement');assert.equal(a.run('state.user.id'),'new-user');assert.deepEqual(remembered,['new-user']);assert.deepEqual(loaded,['replacement']);assert.equal(a.run('state.initializing'),false);
+});
+
+test('an expired current login clears the former user before showing login',async()=>{
+ const a=app(),removed=[],shown=[];a.context.sessionStorage.removeItem=key=>removed.push(key);a.context.applyAppearance=()=>{};a.context.updateSyncBadge=async()=>{};a.context.configureLogin=()=>shown.push('login');
+ a.request(path=>{if(path==='/status')return {initialized:true};if(path==='/me')throw Error('session-expired');throw Error(path)});
+ await a.run('init()');assert.equal(a.run('state.token'),'');assert.equal(a.run('state.user'),null);assert.deepEqual(removed,['ledger_token']);assert.deepEqual(shown,['login']);assert.equal(a.run('state.initializing'),false);
+});
+
+function logoutFixture(){
+ const a=app(),removed=[];a.context.sessionStorage.removeItem=key=>removed.push(key);a.context.offlineUser=()=> 'alice';a.context.pendingRecords=async()=>[];a.context.pendingFiles=async()=>[];a.context.disableDevicePushOnLogout=async()=>{};a.context.confirm=()=>true;a.context.document.body={classList:{remove(){}}};a.context.init=async()=>{};a.request(async()=>({}));return {...a,removed,logout:()=>a.element('#logout').onclick()};
+}
+
+test('failed cache cleanup reports an error and retains the current login',async()=>{
+ const a=logoutFixture();a.context.clearReadCache=async()=>{throw Error('storage transaction aborted')};await a.logout();assert.equal(a.run('state.token'),'synthetic');assert.equal(a.run('state.user.username'),'qa');assert.deepEqual(a.removed,[]);assert.match(a.element('#notice').textContent,/退出未完成.*storage transaction aborted/);assert.equal(a.run('state.logoutBusy'),false);
+});
+
+test('logout ignores repeated clicks and an old cleanup cannot remove a replacement session',async()=>{
+ const a=logoutFixture(),entered=deferred(),release=deferred();let count=0;a.context.clearReadCache=async()=>{count++;entered.resolve();await release.promise};const logout=a.logout();await entered.promise;await a.logout();assert.equal(count,1);a.run("state.token='replacement';state.user={username:'new'}");release.resolve();await logout;assert.equal(a.run('state.token'),'replacement');assert.equal(a.run('state.user.username'),'new');assert.deepEqual(a.removed,[]);assert.equal(a.run('state.logoutBusy'),false);
+});
+
+test('pending files require confirmation before logout and a successful cleanup clears the session',async()=>{
+ const a=logoutFixture(),messages=[];let cleared=0;a.context.pendingFiles=async()=>[{key:'receipt'}];a.context.confirm=text=>{messages.push(text);return false};a.context.clearReadCache=async()=>cleared++;await a.logout();assert.equal(cleared,0);assert.match(messages[0],/1 个附件/);a.context.confirm=()=>true;await a.logout();assert.equal(cleared,1);assert.equal(a.run('state.token'),'');assert.equal(a.run('state.user'),null);assert.deepEqual(a.removed,['ledger_token','ledger_uid']);
+});
+
+test('sync shortcut remains disabled until both initialization and book loading finish',()=>{
+ const a=app();a.run('state.initializing=true;setBookLoading(false)');assert.equal(a.element('#syncQueue').disabled,true);a.run('state.initializing=false;setBookLoading(true)');assert.equal(a.element('#syncQueue').disabled,true);a.run('setBookLoading(false)');assert.equal(a.element('#syncQueue').disabled,false);
+});
+
 test('complete filtered reads retain every row past 500 and 1000',async()=>{
  const a=app(),calls=[],rows=Array.from({length:1203},(_,id)=>({id}));
  a.request(path=>{const u=new URL('http://qa'+path);calls.push(u);const offset=Number(u.searchParams.get('offset'));return rowResult(rows.slice(offset,offset+500),rows.length)});
@@ -34,7 +69,8 @@ test('a changed count, missing page or repeated primary key fails explicitly',as
 });
 test('preload bounds concurrent reads and publishes one complete reference set',async()=>{
  const a=app();let active=0,max=0;a.run("state.refs={old:true}");a.request(async path=>{active++;max=Math.max(max,active);assert.equal(a.run('state.refs.old'),true);await new Promise(r=>setTimeout(r,1));active--;return rowResult([{id:path.split('/').pop().split('?')[0]}])});
- assert.equal(await a.run('preload()'),true);assert.ok(max<=4);assert.equal(a.run('Object.keys(state.refs).length'),30);assert.equal(a.run('state.refs.old'),undefined);
+ assert.equal(await a.run('preload()'),true);assert.ok(max<=4);assert.equal(a.run('Object.keys(state.refs).length'),32);assert.equal(a.run('state.refs.old'),undefined);
+ assert.equal(a.run('state.refs.BankFinanc[0].id'),'BankFinanc');assert.equal(a.run('state.refs.MoneyFund[0].id'),'MoneyFund');
 });
 test('one failed reference table preserves the prior references and reports its name',async()=>{
  const a=app();a.run("state.refs={old:true}");a.request(path=>{if(path.includes('/rows/Fund?'))throw Error('读取失败');return rowResult([])});
@@ -72,7 +108,9 @@ function offlineApp(){
  const a=app(),records=new Map();a.context.document.body=a.element('body');
  Object.assign(a.context,{structuredClone,navigator:{onLine:false},fetch:async()=>{throw new TypeError('offline')}});
  a.context.sessionStorage.getItem=key=>key==='ledger_uid'?'qa-user':null;
- vm.runInContext(source('offline.js'),a.context);
+ vm.runInContext(source('offline-read-cache.js')+'\n'+source('offline.js'),a.context);
+ // These catalog behavior tests use the in-memory record adapter; transaction races use fake-indexeddb separately.
+ a.context.saveOfflineRead=async(context,path,data)=>{await a.context.localRecords('reads','put',{key:context.user+':'+path,user:context.user,data,at:context.at})};
  a.context.localRecords=async(store,action,value)=>{
   const key=store+':'+(typeof value==='string'?value:value?.key);
   if(action==='put')records.set(key,value);if(action==='get')return records.get(key);if(action==='all')return [...records].filter(([key])=>key.startsWith(store+':')).map(([,row])=>row);if(action==='delete')records.delete(key);
@@ -143,4 +181,9 @@ test('offline investment histories preserve currencies, complete rows and pendin
 
 test('startup ledger preference applies after complete reads and respects newer navigation',async()=>{
  for(const navigate of [false,true]){const a=app(),pending=deferred(),storage=new Map([['richme-view:undefined:A',JSON.stringify({openLedger:true,lastLedger:'wallet'})]]);a.context.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)};a.run("render=async function(){state.rendered=state.module+':'+state.accountID}");a.request(path=>{if(path==='/books')return [{id:'A',engine:'pixiu',name:'A',role:'owner'}];if(path.endsWith('/objects'))return pending.promise;if(path.endsWith('/workflows'))return {workflows:[],transaction_types:[]};if(path.includes('/rows/Account?'))return rowResult([{AccountID:'wallet',AccountTypeID:1,AccountName:'wallet',SortID:1}]);return rowResult([])});const loading=a.run("loadBooks('A')");await Promise.resolve();if(navigate)a.run("state.module='settings';state.renderRevision++");pending.resolve({objects:[]});await loading;assert.equal(a.run('state.module'),navigate?'settings':'accountDetail');assert.equal(a.run('state.accountID'),navigate?'':'wallet')}
+});
+
+test('workflow feature flags are scoped to the current server response and older servers clear them',async()=>{
+ const a=app();a.request(()=>({workflows:[],transaction_types:[],features:{planned_assets:true}}));await a.run('loadWorkflowLibrary()');assert.equal(a.run('state.workflowFeatures.planned_assets'),true);
+ a.request(()=>({workflows:[],transaction_types:[]}));await a.run('loadWorkflowLibrary()');assert.equal(a.run('state.workflowFeatures.planned_assets'),undefined);
 });

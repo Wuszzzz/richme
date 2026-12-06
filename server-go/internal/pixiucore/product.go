@@ -11,6 +11,10 @@ import (
 
 // Extensions belong to RICHME. Their fixed schemas travel with a portable backup.
 var productTables = map[string]string{
+	"_ledger_amortization_plans":      `CREATE TABLE IF NOT EXISTS _ledger_amortization_plans(opening_id TEXT PRIMARY KEY,schedule_id TEXT NOT NULL UNIQUE,body TEXT NOT NULL)`,
+	"_ledger_installment_jobs":        `CREATE TABLE IF NOT EXISTS _ledger_installment_jobs(contract_id TEXT PRIMARY KEY,opening_trans_id TEXT NOT NULL UNIQUE,actor TEXT NOT NULL,automatic INTEGER NOT NULL DEFAULT 0,paused INTEGER NOT NULL DEFAULT 0,revision INTEGER NOT NULL DEFAULT 1)`,
+	"_ledger_installment_postings":    `CREATE TABLE IF NOT EXISTS _ledger_installment_postings(contract_id TEXT NOT NULL,period INTEGER NOT NULL CHECK(period BETWEEN 1 AND 120),trans_id TEXT NOT NULL UNIQUE,PRIMARY KEY(contract_id,period))`,
+	"_ledger_installment_options":     `CREATE TABLE IF NOT EXISTS _ledger_installment_options(contract_id TEXT PRIMARY KEY,body TEXT NOT NULL)`,
 	"_ledger_person_birthdays":        `CREATE TABLE IF NOT EXISTS _ledger_person_birthdays(person_id TEXT PRIMARY KEY,body TEXT NOT NULL,revision INTEGER NOT NULL)`,
 	"_ledger_crypto_quotes":           `CREATE TABLE IF NOT EXISTS _ledger_crypto_quotes(crypto_id TEXT PRIMARY KEY,body TEXT NOT NULL)`,
 	"_ledger_security_quotes":         `CREATE TABLE IF NOT EXISTS _ledger_security_quotes(bond_id TEXT PRIMARY KEY,body TEXT NOT NULL)`,
@@ -21,6 +25,7 @@ var productTables = map[string]string{
 	"_ledger_budget_preference":       `CREATE TABLE IF NOT EXISTS _ledger_budget_preference(id INTEGER PRIMARY KEY CHECK(id=1),source TEXT NOT NULL,object_id TEXT NOT NULL,revision INTEGER NOT NULL)`,
 	"_ledger_schedule_runs":           `CREATE TABLE IF NOT EXISTS _ledger_schedule_runs(schedule_id TEXT NOT NULL,occurrence INTEGER NOT NULL,date TEXT NOT NULL,trans_id TEXT NOT NULL,PRIMARY KEY(schedule_id,occurrence))`,
 	"_ledger_schedule_run_indexes":    `CREATE TABLE IF NOT EXISTS _ledger_schedule_run_indexes(schedule_id TEXT NOT NULL,occurrence INTEGER NOT NULL,source_index INTEGER NOT NULL,PRIMARY KEY(schedule_id,occurrence))`,
+	"_ledger_schedule_run_items":      `CREATE TABLE IF NOT EXISTS _ledger_schedule_run_items(schedule_id TEXT NOT NULL,occurrence INTEGER NOT NULL,item_index INTEGER NOT NULL CHECK(item_index BETWEEN 1 AND 8),trans_id TEXT NOT NULL UNIQUE,PRIMARY KEY(schedule_id,occurrence,item_index))`,
 	"_ledger_deposit_closures":        `CREATE TABLE IF NOT EXISTS _ledger_deposit_closures(contract_id TEXT PRIMARY KEY,body TEXT NOT NULL)`,
 	"_ledger_futures_runs":            `CREATE TABLE IF NOT EXISTS _ledger_futures_runs(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,contract_id TEXT NOT NULL,kind TEXT NOT NULL,date TEXT NOT NULL,close_id TEXT NOT NULL UNIQUE,open_id TEXT NOT NULL UNIQUE,actor TEXT NOT NULL,deleted INTEGER NOT NULL DEFAULT 0)`,
 	"_ledger_deposits":                `CREATE TABLE IF NOT EXISTS _ledger_deposits(id TEXT PRIMARY KEY,body TEXT NOT NULL,actor TEXT NOT NULL,revision INTEGER NOT NULL,deleted INTEGER NOT NULL DEFAULT 0)`,
@@ -31,6 +36,7 @@ var productTables = map[string]string{
 	"_ledger_requests":                `CREATE TABLE IF NOT EXISTS _ledger_requests(actor TEXT NOT NULL,request_id TEXT NOT NULL,body_hash TEXT NOT NULL,trans_id TEXT NOT NULL,PRIMARY KEY(actor,request_id))`,
 	"_ledger_report_exclusions":       `CREATE TABLE IF NOT EXISTS _ledger_report_exclusions(trans_id TEXT PRIMARY KEY)`,
 	"_ledger_legacy_plans":            `CREATE TABLE IF NOT EXISTS _ledger_legacy_plans(plan_id TEXT NOT NULL,source_id TEXT NOT NULL,schedule_id TEXT NOT NULL,PRIMARY KEY(plan_id,source_id))`,
+	"_ledger_legacy_plan_sources":     `CREATE TABLE IF NOT EXISTS _ledger_legacy_plan_sources(plan_id TEXT NOT NULL,source_id TEXT NOT NULL,source_hash TEXT NOT NULL,PRIMARY KEY(plan_id,source_id))`,
 	"_ledger_operations":              `CREATE TABLE IF NOT EXISTS _ledger_operations(trans_id TEXT PRIMARY KEY,body TEXT NOT NULL)`,
 	"_ledger_reimbursements":          `CREATE TABLE IF NOT EXISTS _ledger_reimbursements(trans_id TEXT PRIMARY KEY,original_id TEXT NOT NULL,principal REAL NOT NULL,received REAL NOT NULL)`,
 	"_ledger_aa_shares":               `CREATE TABLE IF NOT EXISTS _ledger_aa_shares(trans_id TEXT NOT NULL,person_id TEXT NOT NULL,amount INTEGER NOT NULL,PRIMARY KEY(trans_id,person_id))`,
@@ -139,7 +145,7 @@ func importProductData(tx *sql.Tx, data []TableData, actor string) error {
 		}
 	}
 	// Restored automation runs under the importing owner, whose ACL is checked at execution.
-	for _, table := range []string{"_ledger_debt_contracts", "_ledger_automation_owners", "_ledger_deposits", "_ledger_futures_runs"} {
+	for _, table := range []string{"_ledger_debt_contracts", "_ledger_automation_owners", "_ledger_deposits", "_ledger_futures_runs", "_ledger_installment_jobs"} {
 		if _, e := tx.Exec("UPDATE "+Ident(table)+" SET actor=?", actor); e != nil {
 			return e
 		}

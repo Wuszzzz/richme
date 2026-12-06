@@ -13,12 +13,9 @@ func (s *Server) productJournal(w http.ResponseWriter, r *http.Request, u *ident
 		return
 	}
 	v := r.URL.Query()
-	q := pixiucore.Query{Limit: 50, Start: v.Get("start"), End: v.Get("end"), Search: v.Get("search"), Filters: map[string]string{}}
-	for _, k := range []string{"status", "type", "account", "category", "tag"} {
-		q.Filters[k] = v.Get(k)
-	}
-	for _, k := range []string{"limit", "offset"} {
-		if raw := v.Get(k); raw != "" {
+	q := pixiucore.Query{Limit: 50, Start: v.Get("start"), End: v.Get("end"), Search: v.Get("search"), Filters: map[string]string{"status": v.Get("status"), "type": v.Get("type"), "account": v.Get("account"), "category": v.Get("category"), "tag": v.Get("tag"), "sort": v.Get("sort"), "scope": v.Get("scope"), "etag": v.Get("etag")}}
+	for k, raw := range map[string]string{"limit": v.Get("limit"), "offset": v.Get("offset")} {
+		if raw != "" {
 			n, e := strconv.Atoi(raw)
 			if e != nil {
 				problem(w, 400, "分页参数无效")
@@ -33,8 +30,9 @@ func (s *Server) productJournal(w http.ResponseWriter, r *http.Request, u *ident
 	}
 	out, e := store.Journal(r.Context(), q, strings.HasSuffix(r.URL.Path, "/export"))
 	if e != nil {
-		problem(w, 400, e.Error())
+		depositError(w, e)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	response(w, 200, out)
 }

@@ -13,34 +13,58 @@ import (
 )
 
 type Schedule struct {
-	RequestID    string    `json:"request_id,omitempty"`
-	Blocked      string    `json:"blocked,omitempty"`
-	Index        int       `json:"index,omitempty"`
-	Weekdays     []int     `json:"weekdays,omitempty"`
-	MonthDays    []int     `json:"month_days,omitempty"`
-	ExcludeDates []string  `json:"exclude_dates,omitempty"`
-	LatestPrice  bool      `json:"latest_price,omitempty"`
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	Start        string    `json:"start"`
-	End          string    `json:"end"`
-	Unit         string    `json:"unit"`
-	Interval     int       `json:"interval"`
-	Limit        int       `json:"limit"`
-	Completed    int       `json:"completed"`
-	Automatic    bool      `json:"automatic"`
-	Paused       bool      `json:"paused"`
-	Template     Operation `json:"template"`
-	Revision     int64     `json:"revision"`
-	Next         string    `json:"next,omitempty"`
-	Actor        string    `json:"-"`
+	FinalAdjustment    string                `json:"final_adjustment,omitempty"`
+	Amortization       *AmortizationSchedule `json:"amortization,omitempty"`
+	TransactionsPerRun int                   `json:"transactions_per_run,omitempty"`
+	RemindDays         *int                  `json:"remind_days,omitempty"`
+	IncludeInAssets    bool                  `json:"include_in_assets,omitempty"`
+	RequestID          string                `json:"request_id,omitempty"`
+	Blocked            string                `json:"blocked,omitempty"`
+	Index              int                   `json:"index,omitempty"`
+	Weekdays           []int                 `json:"weekdays,omitempty"`
+	MonthDays          []int                 `json:"month_days,omitempty"`
+	ExcludeDates       []string              `json:"exclude_dates,omitempty"`
+	LatestPrice        bool                  `json:"latest_price,omitempty"`
+	ID                 string                `json:"id"`
+	Name               string                `json:"name"`
+	Start              string                `json:"start"`
+	End                string                `json:"end"`
+	Unit               string                `json:"unit"`
+	Interval           int                   `json:"interval"`
+	Limit              int                   `json:"limit"`
+	Completed          int                   `json:"completed"`
+	Automatic          bool                  `json:"automatic"`
+	Paused             bool                  `json:"paused"`
+	Template           Operation             `json:"template"`
+	Revision           int64                 `json:"revision"`
+	Next               string                `json:"next,omitempty"`
+	Actor              string                `json:"-"`
 }
 
 func ensureSchedules(tx *sql.Tx) error {
 	_, e := tx.Exec(`CREATE TABLE IF NOT EXISTS _ledger_schedules(id TEXT PRIMARY KEY,body TEXT NOT NULL,actor TEXT NOT NULL,revision INTEGER NOT NULL,deleted INTEGER NOT NULL DEFAULT 0);CREATE TABLE IF NOT EXISTS _ledger_schedule_runs(schedule_id TEXT NOT NULL,occurrence INTEGER NOT NULL,date TEXT NOT NULL,trans_id TEXT NOT NULL,PRIMARY KEY(schedule_id,occurrence))`)
+	if e != nil {
+		return e
+	}
+	_, e = tx.Exec(productTables["_ledger_schedule_run_items"])
 	return e
 }
+func scheduleTransactionsPerRun(s Schedule) int {
+	if s.TransactionsPerRun == 0 {
+		return 1
+	}
+	return s.TransactionsPerRun
+}
 func scheduleOccurrence(s Schedule, index int) (string, error) {
+	if index < 0 || index > 4000000 {
+		return "", errors.New("计划日期索引超出范围")
+	}
+	if s.Unit == "once" {
+		if index == 0 {
+			return s.Start, nil
+		}
+		return "", nil
+	}
 	n := index * s.Interval
 	if s.Unit == "month" && len(s.MonthDays) > 0 {
 		days := append([]int{}, s.MonthDays...)
@@ -62,7 +86,7 @@ func scheduleOccurrence(s Schedule, index int) (string, error) {
 	return contractDate(s.Start, s.Unit, n)
 }
 func nextScheduleOccurrence(s Schedule) (string, int) {
-	if s.Paused || s.Limit > 0 && s.Completed >= s.Limit {
+	if s.Paused || s.Limit > 0 && s.Completed >= s.Limit || s.Unit == "once" && s.Completed >= 1 {
 		return "", s.Index
 	}
 	index := s.Index
@@ -71,7 +95,7 @@ func nextScheduleOccurrence(s Schedule) (string, int) {
 	}
 	for tries := 0; tries < 10000; tries++ {
 		date, e := scheduleOccurrence(s, index)
-		if e != nil || s.End != "" && date > s.End {
+		if e != nil || !ValidDate(date) || s.End != "" && date > s.End {
 			return "", index
 		}
 		day, _ := time.Parse("2006-01-02", date)
@@ -88,11 +112,34 @@ func nextScheduleOccurrence(s Schedule) (string, int) {
 }
 func nextSchedule(s Schedule) string { date, _ := nextScheduleOccurrence(s); return date }
 func validateSchedule(s Schedule) error {
-	if strings.TrimSpace(s.Name) == "" || len([]rune(s.Name)) > 80 || !ValidDate(s.Start) || s.End != "" && (!ValidDate(s.End) || s.End < s.Start) || s.Interval < 1 || s.Interval > 366 || s.Limit < 0 || s.Limit > 10000 || s.Completed < 0 {
+	if s.Amortization != nil {
+		if (s.Template.Kind != "income" && s.Template.Kind != "expense") || s.IncludeInAssets || s.LatestPrice || scheduleTransactionsPerRun(s) != 1 || len(s.Weekdays) > 0 || len(s.MonthDays) > 0 || len(s.ExcludeDates) > 0 || s.End != "" || (s.Unit != "day" && s.Unit != "month") {
+			return errors.New("待摊计划须按原始日期和金额逐期执行，不能混用多笔、跳过或资产预估规则")
+		}
+		if _, e := amortizationAmount(s.Amortization.Principal, s.Limit, s.Amortization.Remainder, s.Amortization.Rounding, 0); e != nil {
+			return e
+		}
+	}
+	if s.TransactionsPerRun < 0 || s.TransactionsPerRun > 9 {
+		return errors.New("每次生成笔数须为1至9")
+	}
+	if s.IncludeInAssets && ((s.Template.Kind != "income" && s.Template.Kind != "expense") || s.Limit == 0 && s.End == "" && s.Unit != "once") {
+		return errors.New("计入资产负债表需要有限期的日常收入或支出计划")
+	}
+	if strings.TrimSpace(s.Name) == "" || len([]rune(s.Name)) > 80 || !ValidDate(s.Start) || s.End != "" && (!ValidDate(s.End) || s.End < s.Start) || s.Interval < 1 || s.Interval > 366 || s.Limit < 0 || s.Limit > 10000 || s.Completed < 0 || s.Index < 0 || s.Index > 4000000 || s.Limit > 0 && s.Completed > s.Limit {
 		return errors.New("计划名称、日期、间隔或期数无效")
 	}
-	if s.Unit != "day" && s.Unit != "week" && s.Unit != "month" && s.Unit != "year" {
+	if s.Unit != "once" && s.Unit != "day" && s.Unit != "week" && s.Unit != "month" && s.Unit != "year" {
 		return errors.New("计划周期无效")
+	}
+	if s.Unit == "once" && (s.Interval != 1 || s.Limit > 1 || s.Completed > 1 || len(s.MonthDays) > 0 || len(s.Weekdays) > 0 || len(s.ExcludeDates) > 0) {
+		return errors.New("一次性计划仅在首次日期执行一期，不使用重复或跳过规则")
+	}
+	if s.RemindDays != nil && (*s.RemindDays < 0 || *s.RemindDays > 7) {
+		return errors.New("计划提醒需为当天或提前1至7天")
+	}
+	if s.RemindDays != nil && scheduleReminderDate(s.Start, s.RemindDays) == "" {
+		return errors.New("计划提醒日期超出有效范围")
 	}
 	if _, ok := operationTypes[s.Template.Kind]; !ok {
 		return errors.New("计划交易类型无效")
@@ -118,7 +165,7 @@ func validateSchedule(s Schedule) error {
 		}
 	}
 
-	return nil
+	return validateScheduleAdjustment(s)
 }
 func scheduleTx(tx *sql.Tx, id string) (Schedule, error) {
 	var s Schedule
@@ -134,6 +181,19 @@ func scheduleTx(tx *sql.Tx, id string) (Schedule, error) {
 	s.Revision = rev
 	s.Next = nextSchedule(s)
 	s.Blocked = ""
+	if e == nil && s.Amortization != nil {
+		if e = validateSchedule(s); e != nil {
+			return s, e
+		}
+		if e = validateAmortizationScheduleTx(tx, s); e != nil {
+			return s, e
+		}
+		op, err := scheduleOperation(s, s.Next)
+		if err != nil {
+			return s, err
+		}
+		s.Template.Amount = op.Amount
+	}
 	if s.Template.Kind == "insurance_pay" && s.Next != "" {
 		end, _, e := policyEndTx(tx, s.Template.Account)
 		if e != nil {
@@ -200,6 +260,13 @@ func schedulesTx(tx *sql.Tx) ([]Schedule, error) {
 	return out, nil
 }
 func (s *Store) SaveSchedule(ctx context.Context, v Schedule, id, actor string) (string, error) {
+	if id == "" && v.Amortization != nil {
+		return "", errors.New("待摊安排请通过待摊收支业务建立")
+	}
+	if id == "" {
+		v.Completed = 0
+		v.Index = 0
+	}
 	if e := validateSchedule(v); e != nil {
 		return "", e
 	}
@@ -228,7 +295,13 @@ func (s *Store) SaveSchedule(ctx context.Context, v Schedule, id, actor string) 
 		if old.Revision != v.Revision {
 			return "", ErrConflict
 		}
-		if old.Completed > 0 && (old.Start != v.Start || old.Unit != v.Unit || old.Interval != v.Interval || fmt.Sprint(old.Weekdays) != fmt.Sprint(v.Weekdays) || fmt.Sprint(old.MonthDays) != fmt.Sprint(v.MonthDays)) {
+		if e = validateAmortizationScheduleChange(old, v); e != nil {
+			return "", e
+		}
+		if e = validateScheduleAdjustmentChange(old, v); e != nil {
+			return "", e
+		}
+		if old.Completed > 0 && (old.Start != v.Start || old.Unit != v.Unit || old.Interval != v.Interval || scheduleTransactionsPerRun(old) != scheduleTransactionsPerRun(v) || fmt.Sprint(old.Weekdays) != fmt.Sprint(v.Weekdays) || fmt.Sprint(old.MonthDays) != fmt.Sprint(v.MonthDays)) {
 			return "", errors.New("已有执行记录，首次日期与执行周期不能改变；可暂停旧计划后新建")
 		}
 		v.Completed = old.Completed
@@ -242,33 +315,17 @@ func (s *Store) SaveSchedule(ctx context.Context, v Schedule, id, actor string) 
 		v.Revision = 1
 		v.Actor = actor
 	}
-	if _, e = tx.Exec("SAVEPOINT validate_schedule"); e != nil {
+	if e = validateSchedule(v); e != nil {
 		return "", e
 	}
-	op := v.Template
-	op.Date = v.Start
-	op.RequestID = ""
-	op.Revision = 0
-	if v.LatestPrice {
-		// A plan can be saved before its first NAV is available. Validate account,
-		// fund and budget with a temporary price; no transaction is committed.
-		if op.Quantity == "" {
-			amount, err := positiveAmount(op.Amount)
-			fee, feeError := money(op.Fee, false)
-			if err != nil || feeError != nil || amount <= fee {
-				return "", errors.New("定投预算须大于手续费")
-			}
-			op.Quantity, op.Amount = "1", ""
+	if v.Completed == 0 {
+		candidate := v
+		candidate.Paused = false
+		if nextSchedule(candidate) == "" {
+			return "", errors.New("当前周期、星期和跳过规则没有可执行日期，请先预览并调整")
 		}
-		op.Price = "1"
 	}
-	if _, e = writeOperationTx(tx, op, "", actor); e != nil {
-		return "", e
-	}
-	if _, e = tx.Exec("ROLLBACK TO validate_schedule"); e != nil {
-		return "", e
-	}
-	if _, e = tx.Exec("RELEASE validate_schedule"); e != nil {
+	if e = validateScheduleTemplateTx(tx, v, actor); e != nil {
 		return "", e
 	}
 	v.Next = nextSchedule(v)
@@ -295,6 +352,71 @@ func (s *Store) SaveSchedule(ctx context.Context, v Schedule, id, actor string) 
 	}
 	return v.ID, nil
 }
+
+// Reuse posting validation inside a savepoint. Neither previews nor saving a
+// template commit the simulated transaction, balance changes or audit rows.
+func validateScheduleTemplateTx(tx *sql.Tx, v Schedule, actor string) error {
+	candidate := v
+	candidate.Paused = false
+	date, _ := nextScheduleOccurrence(candidate)
+	if date == "" {
+		return nil
+	}
+	op, e := scheduleOperation(v, date)
+	if e != nil {
+		return e
+	}
+	operations := []Operation{op}
+	adjustment, e := scheduleAdjustment(v)
+	if e != nil {
+		return e
+	}
+	if adjustment.Sign() != 0 && v.Completed+1 < v.Limit {
+		for candidate.Completed+1 < v.Limit {
+			_, index := nextScheduleOccurrence(candidate)
+			candidate.Completed++
+			candidate.Index = index + 1
+		}
+		last, _ := nextScheduleOccurrence(candidate)
+		tail, e := scheduleOperation(candidate, last)
+		if e != nil {
+			return e
+		}
+		operations = append(operations, tail)
+	}
+	if _, e = tx.Exec("SAVEPOINT validate_schedule"); e != nil {
+		return e
+	}
+	for _, op := range operations {
+		op.RequestID = ""
+		op.Revision = 0
+		if v.LatestPrice {
+			// A plan can precede its first NAV. This temporary quote validates the
+			// account, product and budget; every simulated change is rolled back.
+			if op.Quantity == "" {
+				amount, err := positiveAmount(op.Amount)
+				fee, feeError := money(op.Fee, false)
+				if err != nil || feeError != nil || op.Kind == "fund_buy" && amount <= fee {
+					return errors.New("定投预算须大于手续费")
+				}
+				op.Quantity, op.Amount = "1", ""
+			}
+			op.Price = "1"
+		}
+		for item := 0; item < scheduleTransactionsPerRun(v); item++ {
+			if _, e = writeOperationTx(tx, op, "", actor); e != nil {
+				return e
+			}
+		}
+		// Ordinary and adjusted periods are independent simulations. Do not
+		// require both periods' cash or mutate either period during a preview.
+		if _, e = tx.Exec("ROLLBACK TO validate_schedule"); e != nil {
+			return e
+		}
+	}
+	_, e = tx.Exec("RELEASE validate_schedule")
+	return e
+}
 func (s *Store) DeleteSchedule(ctx context.Context, id, actor string, revision int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -309,6 +431,9 @@ func (s *Store) DeleteSchedule(ctx context.Context, id, actor string, revision i
 	v, e := scheduleTx(tx, id)
 	if e != nil {
 		return e
+	}
+	if v.Amortization != nil {
+		return errors.New("待摊安排不能单独删除；可暂停，或撤销全部摊销后删除原始收付记录")
 	}
 	if v.Revision != revision {
 		return ErrConflict
@@ -334,52 +459,64 @@ func (s *Store) ExecuteSchedule(ctx context.Context, id, actor, today string) (s
 	return s.ExecuteScheduleConfirmed(ctx, id, actor, today, ScheduleConfirmation{})
 }
 func (s *Store) ExecuteScheduleConfirmed(ctx context.Context, id, actor, today string, confirmation ScheduleConfirmation) (string, error) {
+	result, e := s.ExecuteScheduleBatchConfirmed(ctx, id, actor, today, confirmation)
+	return result.ID, e
+}
+
+type ScheduleRunResult struct {
+	ID             string   `json:"id"`
+	TransactionIDs []string `json:"transaction_ids"`
+	Occurrence     int      `json:"occurrence"`
+	Replayed       bool     `json:"replayed,omitempty"`
+}
+
+func (s *Store) ExecuteScheduleBatchConfirmed(ctx context.Context, id, actor, today string, confirmation ScheduleConfirmation) (ScheduleRunResult, error) {
 	if !ValidDate(today) {
-		return "", errors.New("执行日期无效")
+		return ScheduleRunResult{}, errors.New("执行日期无效")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	tx, e := s.DB.BeginTx(ctx, nil)
 	if e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
 	defer tx.Rollback()
 	if e = ensureSchedules(tx); e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
 	old, hash, replay, e := mutationReplay(tx, actor, confirmation.RequestID, []any{"schedule.execute", id, confirmation})
 	if e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
 	if replay {
-		var active int
-		if tx.QueryRow("SELECT 1 FROM Trans WHERE TransID=? AND isDeleted=0", old).Scan(&active) != nil {
-			return "", ErrConflict
-		}
-		return old, nil
+		result, e := scheduleRunResultTx(tx, id, old)
+		result.Replayed = true
+		return result, e
 	}
 	v, e := scheduleTx(tx, id)
 	if e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
 	if confirmation.Revision != 0 && confirmation.Revision != v.Revision {
-		return "", ErrConflict
+		return ScheduleRunResult{}, ErrConflict
 	}
 	due, index := nextScheduleOccurrence(v)
 	if due == "" || due > today || v.Blocked != "" {
-		return "", errors.New("计划尚未到期、已暂停或已完成")
+		return ScheduleRunResult{}, errors.New("计划尚未到期、已暂停或已完成")
 	}
-	op := v.Template
-	op.Date = due
-	op.RequestID = fmt.Sprintf("schedule:%s:%d:%d", id, index, v.Revision)
+	op, e := scheduleOperation(v, due)
+	if e != nil {
+		return ScheduleRunResult{}, e
+	}
+	op.RequestID = ""
 	op.Revision = 0
 	manual := confirmation.Price != "" || confirmation.Quantity != "" || confirmation.Fee != ""
 	if manual {
 		if op.Kind != "fund_buy" && op.Kind != "fund_sell" {
-			return "", errors.New("该计划不使用基金成交确认")
+			return ScheduleRunResult{}, errors.New("该计划不使用基金成交确认")
 		}
 		if confirmation.Price == "" || confirmation.Quantity == "" {
-			return "", errors.New("请同时填写确认净值和份额")
+			return ScheduleRunResult{}, errors.New("请同时填写确认净值和份额")
 		}
 		op.Price, op.Quantity, op.Amount = confirmation.Price, confirmation.Quantity, ""
 		if confirmation.Fee != "" {
@@ -387,33 +524,44 @@ func (s *Store) ExecuteScheduleConfirmed(ctx context.Context, id, actor, today s
 		}
 	} else if v.LatestPrice {
 		if e = resolvePlannedPrice(tx, &op); e != nil {
-			return "", e
+			return ScheduleRunResult{}, e
 		}
 	}
-	tid, e := writeOperationTx(tx, op, "", actor)
-	if e != nil {
-		return "", e
+	tids := make([]string, 0, scheduleTransactionsPerRun(v))
+	for item := 0; item < scheduleTransactionsPerRun(v); item++ {
+		op.RequestID = fmt.Sprintf("schedule:%s:%d:%d:%d", id, index, v.Revision, item)
+		tid, err := writeOperationTx(tx, op, "", actor)
+		if err != nil {
+			return ScheduleRunResult{}, err
+		}
+		tids = append(tids, tid)
+		if item > 0 {
+			if _, e = tx.Exec("INSERT INTO _ledger_schedule_run_items VALUES(?,?,?,?)", id, v.Completed, item, tid); e != nil {
+				return ScheduleRunResult{}, e
+			}
+		}
 	}
+	tid := tids[0]
 	if _, e = tx.Exec("INSERT INTO _ledger_schedule_runs VALUES(?,?,?,?)", id, v.Completed, due, tid); e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
 	if _, e = tx.Exec("INSERT INTO _ledger_schedule_run_indexes VALUES(?,?,?)", id, v.Completed, index); e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
 	v.Completed++
 	v.Index = index + 1
 	v.Revision++
 	v.Next = nextSchedule(v)
 	if e = saveScheduleBody(tx, v); e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
 	if e = Audit(tx, actor, "schedule.execute", id); e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
 	if e = mutationReceipt(tx, actor, confirmation.RequestID, hash, tid); e != nil {
-		return "", e
+		return ScheduleRunResult{}, e
 	}
-	return tid, tx.Commit()
+	return ScheduleRunResult{ID: tid, TransactionIDs: tids, Occurrence: v.Completed}, tx.Commit()
 }
 func importSchedules(tx *sql.Tx, rows []Schedule, actor string) error {
 	if len(rows) == 0 {

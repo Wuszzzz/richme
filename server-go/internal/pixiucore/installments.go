@@ -2,6 +2,7 @@ package pixiucore
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -92,37 +93,66 @@ func writeInstallment(tx *sql.Tx, op Operation, tid string) (bool, error) {
 		}
 		totalFee := fee * float64(op.Periods)
 		upfront := 0.0
-		switch mode {
-		case "per_period":
-		case "upfront":
-			upfront = fee
-			totalFee = fee
-			fee = 0
-		case "total":
-			totalFee = fee
-			fee = round2(fee / float64(op.Periods))
-		case "flat_rate":
-			fee = round2(amount * rf)
-			totalFee = fee * float64(op.Periods)
-		case "reducing_rate", "annual_rate":
-			totalFee = 0
-			rate := rf
-			if mode == "annual_rate" {
-				rate /= 12
+		var plan *InstallmentPlan
+		if op.InstallmentRemainder != "" || op.InterestMode != "" || mode == "none" || mode == "first_period" {
+			terms := installmentTermsFromOperation(op)
+			built, err := buildInstallmentPlan(terms)
+			if err != nil {
+				return true, err
 			}
-			for i := 0; i < op.Periods; i++ {
-				remaining := amount - round2(amount/float64(op.Periods))*float64(i)
-				totalFee += round2(remaining * rate)
+			plan = &built
+			fee, _ = money(built.Rows[0].Fee, false)
+			totalFee, _ = money(built.Fee, false)
+			upfront, _ = money(built.UpfrontFee, false)
+			body, err := json.Marshal(terms)
+			if err != nil {
+				return true, err
 			}
-			fee = round2(amount * rate)
-		default:
-			return true, errors.New("分期费用模式无效")
+			if _, e = tx.Exec("INSERT INTO _ledger_installment_options VALUES(?,?) ON CONFLICT(contract_id) DO UPDATE SET body=excluded.body", contract, string(body)); e != nil {
+				return true, e
+			}
+		} else {
+			switch mode {
+			case "per_period":
+			case "upfront":
+				upfront = fee
+				totalFee = fee
+				fee = 0
+			case "total":
+				totalFee = fee
+				fee = round2(fee / float64(op.Periods))
+			case "flat_rate":
+				fee = round2(amount * rf)
+				totalFee = fee * float64(op.Periods)
+			case "reducing_rate", "annual_rate":
+				totalFee = 0
+				rate := rf
+				if mode == "annual_rate" {
+					rate /= 12
+				}
+				for i := 0; i < op.Periods; i++ {
+					remaining := amount - round2(amount/float64(op.Periods))*float64(i)
+					totalFee += round2(remaining * rate)
+				}
+				fee = round2(amount * rate)
+			default:
+				return true, errors.New("分期费用模式无效")
+			}
 		}
 		if _, e = tx.Exec("INSERT INTO _ledger_installment_terms VALUES(?,?,?,?) ON CONFLICT(contract_id) DO UPDATE SET fee_mode=excluded.fee_mode,fee_rate=excluded.fee_rate,upfront_fee=excluded.upfront_fee", contract, mode, op.FeeRate, upfront); e != nil {
 			return true, e
 		}
 		if e = insert(tx, "CreditCardInstallment", map[string]any{"CreditCardInstallmentID": contract, "AccountID": op.Account, "CreateDate": op.Date, "FirstRecordedDate": op.FirstDate, "Amount": amount, "Period": op.Periods, "FeeAmount": fee, "FeeAmountTotal": round2(totalFee), "CloudSign": 1}); e != nil {
 			return true, e
+		}
+		if plan != nil {
+			if _, e = tx.Exec("UPDATE CreditCardInstallment SET RateAmount=?,RateAmountTotal=? WHERE CreditCardInstallmentID=?", number(plan.Rows[0].Interest), number(plan.Interest), contract); e != nil {
+				return true, e
+			}
+		} else {
+			if _, e = tx.Exec("DELETE FROM _ledger_installment_options WHERE contract_id=?", contract); e != nil {
+				return true, e
+			}
 		}
 	}
 	var accountID, first string
@@ -211,6 +241,27 @@ func writeInstallment(tx *sql.Tx, op Operation, tid string) (bool, error) {
 	due := addMonthsClamped(start, completed).Format("2006-01-02")
 	if op.Date < due {
 		return true, fmt.Errorf("下一期应于 %s 入账", due)
+	}
+	plan, e := installmentPlanTx(tx, contract)
+	if e != nil {
+		return true, e
+	}
+	if plan != nil {
+		if completed >= len(plan.Rows) {
+			return true, errors.New("分期期数与分摊规则不一致")
+		}
+		line := plan.Rows[completed]
+		if e = transRow(tx, "TransInstallment", tid, map[string]any{"AccountID": op.Account, "CreditCardInstallmentID": contract, "AmountOut": number(line.Principal)}); e != nil {
+			return true, e
+		}
+		for _, item := range []struct{ subject, amount string }{{"S101XXXXXXXXXXXXXXXXXXXXXXXXXXXX", line.Fee}, {"S100XXXXXXXXXXXXXXXXXXXXXXXXXXXX", line.Interest}} {
+			if number(item.amount) > 0 {
+				if e = transRow(tx, "TransNormal", tid, map[string]any{"AccountID": op.Account, "SubjectID": item.subject, "AmountOut": number(item.amount)}); e != nil {
+					return true, e
+				}
+			}
+		}
+		return true, nil
 	}
 	principal := math.Round(amount/float64(periods)*100) / 100
 	if completed == periods-1 {

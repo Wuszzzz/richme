@@ -61,7 +61,18 @@ func (s *Server) productHistoricalAssets(w http.ResponseWriter, r *http.Request,
 	if st == nil {
 		return
 	}
-	out, e := st.HistoricalAssets(r.Context(), r.URL.Query().Get("date"))
+	includePlans := r.URL.Query().Get("include_plans")
+	if includePlans != "" && includePlans != "0" && includePlans != "1" {
+		problem(w, 400, "计划统计选项无效")
+		return
+	}
+	var out map[string]any
+	var e error
+	if includePlans == "1" {
+		out, e = st.HistoricalAssetsWithPlans(r.Context(), r.URL.Query().Get("date"))
+	} else {
+		out, e = st.HistoricalAssets(r.Context(), r.URL.Query().Get("date"))
+	}
 	if e != nil {
 		depositError(w, e)
 		return

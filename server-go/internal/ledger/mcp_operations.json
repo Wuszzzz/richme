@@ -494,12 +494,21 @@
       "key"
     ],
     "query_parameters": [
+      "cash_flow",
+      "category",
       "end",
+      "etag",
       "fund_id",
+      "limit",
       "object_id",
+      "offset",
+      "scope",
       "search",
+      "sort",
       "start",
-      "status"
+      "status",
+      "tag",
+      "type"
     ]
   },
   {
@@ -513,12 +522,32 @@
       "key"
     ],
     "query_parameters": [
+      "cash_flow",
+      "category",
       "end",
+      "etag",
       "fund_id",
+      "limit",
       "object_id",
+      "offset",
+      "scope",
       "search",
+      "sort",
       "start",
-      "status"
+      "status",
+      "tag",
+      "type"
+    ]
+  },
+  {
+    "id": "GET /api/books/{book}/native/amortizations/{key}",
+    "method": "GET",
+    "path": "/api/books/{book}/native/amortizations/{key}",
+    "handler": "nativeAmortizationPlan",
+    "read_only": true,
+    "path_parameters": [
+      "book",
+      "key"
     ]
   },
   {
@@ -762,6 +791,17 @@
     ]
   },
   {
+    "id": "GET /api/books/{book}/native/funds/{key}/market-reference",
+    "method": "GET",
+    "path": "/api/books/{book}/native/funds/{key}/market-reference",
+    "handler": "nativeFundMarket",
+    "read_only": true,
+    "path_parameters": [
+      "book",
+      "key"
+    ]
+  },
+  {
     "id": "GET /api/books/{book}/native/funds/{key}/nav-history",
     "method": "GET",
     "path": "/api/books/{book}/native/funds/{key}/nav-history",
@@ -798,6 +838,17 @@
     ]
   },
   {
+    "id": "GET /api/books/{book}/native/installments/{key}/execution",
+    "method": "GET",
+    "path": "/api/books/{book}/native/installments/{key}/execution",
+    "handler": "nativeInstallmentExecution",
+    "read_only": true,
+    "path_parameters": [
+      "book",
+      "key"
+    ]
+  },
+  {
     "id": "GET /api/books/{book}/native/items/{key}/prices",
     "method": "GET",
     "path": "/api/books/{book}/native/items/{key}/prices",
@@ -822,9 +873,19 @@
       "book"
     ],
     "query_parameters": [
+      "account",
+      "category",
       "end",
+      "etag",
+      "limit",
+      "offset",
+      "scope",
       "search",
-      "start"
+      "sort",
+      "start",
+      "status",
+      "tag",
+      "type"
     ]
   },
   {
@@ -837,9 +898,19 @@
       "book"
     ],
     "query_parameters": [
+      "account",
+      "category",
       "end",
+      "etag",
+      "limit",
+      "offset",
+      "scope",
       "search",
-      "start"
+      "sort",
+      "start",
+      "status",
+      "tag",
+      "type"
     ]
   },
   {
@@ -1028,7 +1099,8 @@
       "book"
     ],
     "query_parameters": [
-      "date"
+      "date",
+      "include_plans"
     ]
   },
   {
@@ -1853,6 +1925,39 @@
                 },
                 "type": "array"
               },
+              "amortization": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "first_date": {
+                    "type": "string"
+                  },
+                  "interval": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "periods": {
+                    "type": "integer"
+                  },
+                  "remainder": {
+                    "type": "string"
+                  },
+                  "rounding": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
               "amount": {
                 "type": "string"
               },
@@ -1907,10 +2012,28 @@
               "include_in_reports": {
                 "type": "boolean"
               },
+              "installment_execution": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "post_first": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
               "installment_id": {
                 "type": "string"
               },
+              "installment_remainder": {
+                "type": "string"
+              },
               "interest": {
+                "type": "string"
+              },
+              "interest_mode": {
                 "type": "string"
               },
               "items": {
@@ -2091,6 +2214,329 @@
         },
         "revision": {
           "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
+  },
+  {
+    "id": "POST /api/books/{book}/native/amortizations/preview",
+    "method": "POST",
+    "path": "/api/books/{book}/native/amortizations/preview",
+    "handler": "nativeAmortizationPreview",
+    "read_only": true,
+    "path_parameters": [
+      "book"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "type": "string"
+            },
+            "accounts": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "account_id": {
+                    "type": "string"
+                  },
+                  "amount_in": {
+                    "type": "string"
+                  },
+                  "amount_out": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "amortization": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic": {
+                  "type": "boolean"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "first_date": {
+                  "type": "string"
+                },
+                "interval": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "periods": {
+                  "type": "integer"
+                },
+                "remainder": {
+                  "type": "string"
+                },
+                "rounding": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "amount": {
+              "type": "string"
+            },
+            "auto_fee": {
+              "type": "boolean"
+            },
+            "category_id": {
+              "type": "string"
+            },
+            "contract_id": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "direction": {
+              "type": "integer"
+            },
+            "discount": {
+              "type": "string"
+            },
+            "event_id": {
+              "type": "string"
+            },
+            "expiry_date": {
+              "type": "string"
+            },
+            "fee": {
+              "type": "string"
+            },
+            "fee_account_id": {
+              "type": "string"
+            },
+            "fee_mode": {
+              "type": "string"
+            },
+            "fee_rate": {
+              "type": "string"
+            },
+            "first_date": {
+              "type": "string"
+            },
+            "fund_id": {
+              "type": "string"
+            },
+            "include_adjustment": {
+              "type": "boolean"
+            },
+            "include_in_reports": {
+              "type": "boolean"
+            },
+            "installment_execution": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic": {
+                  "type": "boolean"
+                },
+                "post_first": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "installment_id": {
+              "type": "string"
+            },
+            "installment_remainder": {
+              "type": "string"
+            },
+            "interest": {
+              "type": "string"
+            },
+            "interest_mode": {
+              "type": "string"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "category_id": {
+                    "type": "string"
+                  },
+                  "object_id": {
+                    "type": "string"
+                  },
+                  "price": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "margin": {
+              "type": "string"
+            },
+            "object_id": {
+              "type": "string"
+            },
+            "original_id": {
+              "type": "string"
+            },
+            "people": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "person_id": {
+              "type": "string"
+            },
+            "price": {
+              "type": "string"
+            },
+            "product_revision": {
+              "type": "integer"
+            },
+            "profit_treatment": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "string"
+            },
+            "receiver_id": {
+              "type": "string"
+            },
+            "reinvest": {
+              "type": "boolean"
+            },
+            "remark": {
+              "type": "string"
+            },
+            "request_id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "security_fee_mode": {
+              "type": "string"
+            },
+            "security_fees": {
+              "additionalProperties": false,
+              "properties": {
+                "commission": {
+                  "type": "string"
+                },
+                "levy": {
+                  "type": "string"
+                },
+                "other": {
+                  "type": "string"
+                },
+                "stamp": {
+                  "type": "string"
+                },
+                "transfer": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "settlement_fee": {
+              "type": "string"
+            },
+            "shares": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "string"
+                  },
+                  "person_id": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "splits": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "string"
+                  },
+                  "category_id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "remark": {
+                    "type": "string"
+                  },
+                  "tags": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "time": {
+              "type": "string"
+            },
+            "to_account_id": {
+              "type": "string"
+            },
+            "to_amount": {
+              "type": "string"
+            },
+            "to_fund_id": {
+              "type": "string"
+            },
+            "to_price": {
+              "type": "string"
+            },
+            "to_quantity": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "transaction_id": {
+          "type": "string"
         }
       },
       "type": "object"
@@ -2365,6 +2811,9 @@
                 "type": "boolean"
               },
               "type": {
+                "type": "integer"
+              },
+              "unconverted": {
                 "type": "integer"
               }
             },
@@ -3810,6 +4259,33 @@
     "body_encoding": "json"
   },
   {
+    "id": "POST /api/books/{book}/native/funds/{key}/nav-refresh-review",
+    "method": "POST",
+    "path": "/api/books/{book}/native/funds/{key}/nav-refresh-review",
+    "handler": "nativeFundNAVReview",
+    "read_only": false,
+    "path_parameters": [
+      "book",
+      "key"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "preview_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
+  },
+  {
     "id": "POST /api/books/{book}/native/funds/{key}/refresh-nav",
     "method": "POST",
     "path": "/api/books/{book}/native/funds/{key}/refresh-nav",
@@ -3819,6 +4295,377 @@
       "book",
       "key"
     ]
+  },
+  {
+    "id": "POST /api/books/{book}/native/installments/preview",
+    "method": "POST",
+    "path": "/api/books/{book}/native/installments/preview",
+    "handler": "nativeInstallmentPreview",
+    "read_only": true,
+    "path_parameters": [
+      "book"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "type": "string"
+            },
+            "accounts": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "account_id": {
+                    "type": "string"
+                  },
+                  "amount_in": {
+                    "type": "string"
+                  },
+                  "amount_out": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "amortization": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic": {
+                  "type": "boolean"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "first_date": {
+                  "type": "string"
+                },
+                "interval": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "periods": {
+                  "type": "integer"
+                },
+                "remainder": {
+                  "type": "string"
+                },
+                "rounding": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "amount": {
+              "type": "string"
+            },
+            "auto_fee": {
+              "type": "boolean"
+            },
+            "category_id": {
+              "type": "string"
+            },
+            "contract_id": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "direction": {
+              "type": "integer"
+            },
+            "discount": {
+              "type": "string"
+            },
+            "event_id": {
+              "type": "string"
+            },
+            "expiry_date": {
+              "type": "string"
+            },
+            "fee": {
+              "type": "string"
+            },
+            "fee_account_id": {
+              "type": "string"
+            },
+            "fee_mode": {
+              "type": "string"
+            },
+            "fee_rate": {
+              "type": "string"
+            },
+            "first_date": {
+              "type": "string"
+            },
+            "fund_id": {
+              "type": "string"
+            },
+            "include_adjustment": {
+              "type": "boolean"
+            },
+            "include_in_reports": {
+              "type": "boolean"
+            },
+            "installment_execution": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic": {
+                  "type": "boolean"
+                },
+                "post_first": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "installment_id": {
+              "type": "string"
+            },
+            "installment_remainder": {
+              "type": "string"
+            },
+            "interest": {
+              "type": "string"
+            },
+            "interest_mode": {
+              "type": "string"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "category_id": {
+                    "type": "string"
+                  },
+                  "object_id": {
+                    "type": "string"
+                  },
+                  "price": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "margin": {
+              "type": "string"
+            },
+            "object_id": {
+              "type": "string"
+            },
+            "original_id": {
+              "type": "string"
+            },
+            "people": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "person_id": {
+              "type": "string"
+            },
+            "price": {
+              "type": "string"
+            },
+            "product_revision": {
+              "type": "integer"
+            },
+            "profit_treatment": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "string"
+            },
+            "receiver_id": {
+              "type": "string"
+            },
+            "reinvest": {
+              "type": "boolean"
+            },
+            "remark": {
+              "type": "string"
+            },
+            "request_id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "security_fee_mode": {
+              "type": "string"
+            },
+            "security_fees": {
+              "additionalProperties": false,
+              "properties": {
+                "commission": {
+                  "type": "string"
+                },
+                "levy": {
+                  "type": "string"
+                },
+                "other": {
+                  "type": "string"
+                },
+                "stamp": {
+                  "type": "string"
+                },
+                "transfer": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "settlement_fee": {
+              "type": "string"
+            },
+            "shares": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "string"
+                  },
+                  "person_id": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "splits": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "string"
+                  },
+                  "category_id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "remark": {
+                    "type": "string"
+                  },
+                  "tags": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "time": {
+              "type": "string"
+            },
+            "to_account_id": {
+              "type": "string"
+            },
+            "to_amount": {
+              "type": "string"
+            },
+            "to_fund_id": {
+              "type": "string"
+            },
+            "to_price": {
+              "type": "string"
+            },
+            "to_quantity": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "transaction_id": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
+  },
+  {
+    "id": "POST /api/books/{book}/native/installments/{key}/execute",
+    "method": "POST",
+    "path": "/api/books/{book}/native/installments/{key}/execute",
+    "handler": "nativeExecuteInstallment",
+    "read_only": false,
+    "path_parameters": [
+      "book",
+      "key"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
+  },
+  {
+    "id": "POST /api/books/{book}/native/installments/{key}/undo",
+    "method": "POST",
+    "path": "/api/books/{book}/native/installments/{key}/undo",
+    "handler": "nativeUndoInstallment",
+    "read_only": false,
+    "path_parameters": [
+      "book",
+      "key"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
   },
   {
     "id": "POST /api/books/{book}/native/items/import",
@@ -4077,6 +4924,30 @@
     "path_parameters": [
       "book",
       "key"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "etag": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
+  },
+  {
+    "id": "POST /api/books/{book}/native/plans/{key}/preview",
+    "method": "POST",
+    "path": "/api/books/{book}/native/plans/{key}/preview",
+    "handler": "productPreviewPlan",
+    "read_only": true,
+    "path_parameters": [
+      "book",
+      "key"
     ]
   },
   {
@@ -4218,6 +5089,24 @@
     "body_schema": {
       "additionalProperties": false,
       "properties": {
+        "amortization": {
+          "additionalProperties": false,
+          "properties": {
+            "opening_id": {
+              "type": "string"
+            },
+            "principal": {
+              "type": "string"
+            },
+            "remainder": {
+              "type": "string"
+            },
+            "rounding": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "automatic": {
           "type": "boolean"
         },
@@ -4236,8 +5125,14 @@
           },
           "type": "array"
         },
+        "final_adjustment": {
+          "type": "string"
+        },
         "id": {
           "type": "string"
+        },
+        "include_in_assets": {
+          "type": "boolean"
         },
         "index": {
           "type": "integer"
@@ -4265,6 +5160,9 @@
         },
         "paused": {
           "type": "boolean"
+        },
+        "remind_days": {
+          "type": "integer"
         },
         "request_id": {
           "type": "string"
@@ -4298,6 +5196,39 @@
                 "type": "object"
               },
               "type": "array"
+            },
+            "amortization": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic": {
+                  "type": "boolean"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "first_date": {
+                  "type": "string"
+                },
+                "interval": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "periods": {
+                  "type": "integer"
+                },
+                "remainder": {
+                  "type": "string"
+                },
+                "rounding": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
             "amount": {
               "type": "string"
@@ -4353,10 +5284,28 @@
             "include_in_reports": {
               "type": "boolean"
             },
+            "installment_execution": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic": {
+                  "type": "boolean"
+                },
+                "post_first": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
             "installment_id": {
               "type": "string"
             },
+            "installment_remainder": {
+              "type": "string"
+            },
             "interest": {
+              "type": "string"
+            },
+            "interest_mode": {
               "type": "string"
             },
             "items": {
@@ -4527,6 +5476,9 @@
           },
           "type": "object"
         },
+        "transactions_per_run": {
+          "type": "integer"
+        },
         "unit": {
           "type": "string"
         },
@@ -4535,6 +5487,438 @@
             "type": "integer"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
+  },
+  {
+    "id": "POST /api/books/{book}/native/schedules/preview",
+    "method": "POST",
+    "path": "/api/books/{book}/native/schedules/preview",
+    "handler": "nativeSchedulePreview",
+    "read_only": true,
+    "path_parameters": [
+      "book"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "etag": {
+          "type": "string"
+        },
+        "export": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "plan": {
+          "additionalProperties": false,
+          "properties": {
+            "amortization": {
+              "additionalProperties": false,
+              "properties": {
+                "opening_id": {
+                  "type": "string"
+                },
+                "principal": {
+                  "type": "string"
+                },
+                "remainder": {
+                  "type": "string"
+                },
+                "rounding": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "automatic": {
+              "type": "boolean"
+            },
+            "blocked": {
+              "type": "string"
+            },
+            "completed": {
+              "type": "integer"
+            },
+            "end": {
+              "type": "string"
+            },
+            "exclude_dates": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "final_adjustment": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "include_in_assets": {
+              "type": "boolean"
+            },
+            "index": {
+              "type": "integer"
+            },
+            "interval": {
+              "type": "integer"
+            },
+            "latest_price": {
+              "type": "boolean"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "month_days": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "name": {
+              "type": "string"
+            },
+            "next": {
+              "type": "string"
+            },
+            "paused": {
+              "type": "boolean"
+            },
+            "remind_days": {
+              "type": "integer"
+            },
+            "request_id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "start": {
+              "type": "string"
+            },
+            "template": {
+              "additionalProperties": false,
+              "properties": {
+                "account_id": {
+                  "type": "string"
+                },
+                "accounts": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "account_id": {
+                        "type": "string"
+                      },
+                      "amount_in": {
+                        "type": "string"
+                      },
+                      "amount_out": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "amortization": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "automatic": {
+                      "type": "boolean"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "first_date": {
+                      "type": "string"
+                    },
+                    "interval": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "periods": {
+                      "type": "integer"
+                    },
+                    "remainder": {
+                      "type": "string"
+                    },
+                    "rounding": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "auto_fee": {
+                  "type": "boolean"
+                },
+                "category_id": {
+                  "type": "string"
+                },
+                "contract_id": {
+                  "type": "string"
+                },
+                "cost": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "integer"
+                },
+                "discount": {
+                  "type": "string"
+                },
+                "event_id": {
+                  "type": "string"
+                },
+                "expiry_date": {
+                  "type": "string"
+                },
+                "fee": {
+                  "type": "string"
+                },
+                "fee_account_id": {
+                  "type": "string"
+                },
+                "fee_mode": {
+                  "type": "string"
+                },
+                "fee_rate": {
+                  "type": "string"
+                },
+                "first_date": {
+                  "type": "string"
+                },
+                "fund_id": {
+                  "type": "string"
+                },
+                "include_adjustment": {
+                  "type": "boolean"
+                },
+                "include_in_reports": {
+                  "type": "boolean"
+                },
+                "installment_execution": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "automatic": {
+                      "type": "boolean"
+                    },
+                    "post_first": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                },
+                "installment_id": {
+                  "type": "string"
+                },
+                "installment_remainder": {
+                  "type": "string"
+                },
+                "interest": {
+                  "type": "string"
+                },
+                "interest_mode": {
+                  "type": "string"
+                },
+                "items": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "category_id": {
+                        "type": "string"
+                      },
+                      "object_id": {
+                        "type": "string"
+                      },
+                      "price": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "margin": {
+                  "type": "string"
+                },
+                "object_id": {
+                  "type": "string"
+                },
+                "original_id": {
+                  "type": "string"
+                },
+                "people": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "periods": {
+                  "type": "integer"
+                },
+                "person_id": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "product_revision": {
+                  "type": "integer"
+                },
+                "profit_treatment": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "string"
+                },
+                "receiver_id": {
+                  "type": "string"
+                },
+                "reinvest": {
+                  "type": "boolean"
+                },
+                "remark": {
+                  "type": "string"
+                },
+                "request_id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "security_fee_mode": {
+                  "type": "string"
+                },
+                "security_fees": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "commission": {
+                      "type": "string"
+                    },
+                    "levy": {
+                      "type": "string"
+                    },
+                    "other": {
+                      "type": "string"
+                    },
+                    "stamp": {
+                      "type": "string"
+                    },
+                    "transfer": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "settlement_fee": {
+                  "type": "string"
+                },
+                "shares": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {
+                        "type": "string"
+                      },
+                      "person_id": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "splits": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {
+                        "type": "string"
+                      },
+                      "category_id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "remark": {
+                        "type": "string"
+                      },
+                      "tags": {
+                        "items": {},
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "tags": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "time": {
+                  "type": "string"
+                },
+                "to_account_id": {
+                  "type": "string"
+                },
+                "to_amount": {
+                  "type": "string"
+                },
+                "to_fund_id": {
+                  "type": "string"
+                },
+                "to_price": {
+                  "type": "string"
+                },
+                "to_quantity": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "transactions_per_run": {
+              "type": "integer"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "weekdays": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"
@@ -4631,6 +6015,39 @@
           },
           "type": "array"
         },
+        "amortization": {
+          "additionalProperties": false,
+          "properties": {
+            "automatic": {
+              "type": "boolean"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "first_date": {
+              "type": "string"
+            },
+            "interval": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "remainder": {
+              "type": "string"
+            },
+            "rounding": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "amount": {
           "type": "string"
         },
@@ -4685,10 +6102,28 @@
         "include_in_reports": {
           "type": "boolean"
         },
+        "installment_execution": {
+          "additionalProperties": false,
+          "properties": {
+            "automatic": {
+              "type": "boolean"
+            },
+            "post_first": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
         "installment_id": {
           "type": "string"
         },
+        "installment_remainder": {
+          "type": "string"
+        },
         "interest": {
+          "type": "string"
+        },
+        "interest_mode": {
           "type": "string"
         },
         "items": {
@@ -5364,6 +6799,39 @@
                 },
                 "type": "array"
               },
+              "amortization": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "first_date": {
+                    "type": "string"
+                  },
+                  "interval": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "periods": {
+                    "type": "integer"
+                  },
+                  "remainder": {
+                    "type": "string"
+                  },
+                  "rounding": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
               "amount": {
                 "type": "string"
               },
@@ -5418,10 +6886,28 @@
               "include_in_reports": {
                 "type": "boolean"
               },
+              "installment_execution": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "post_first": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
               "installment_id": {
                 "type": "string"
               },
+              "installment_remainder": {
+                "type": "string"
+              },
               "interest": {
+                "type": "string"
+              },
+              "interest_mode": {
                 "type": "string"
               },
               "items": {
@@ -5658,6 +7144,39 @@
                 },
                 "type": "array"
               },
+              "amortization": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "first_date": {
+                    "type": "string"
+                  },
+                  "interval": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "periods": {
+                    "type": "integer"
+                  },
+                  "remainder": {
+                    "type": "string"
+                  },
+                  "rounding": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
               "amount": {
                 "type": "string"
               },
@@ -5712,10 +7231,28 @@
               "include_in_reports": {
                 "type": "boolean"
               },
+              "installment_execution": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "post_first": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
               "installment_id": {
                 "type": "string"
               },
+              "installment_remainder": {
+                "type": "string"
+              },
               "interest": {
+                "type": "string"
+              },
+              "interest_mode": {
                 "type": "string"
               },
               "items": {
@@ -5949,6 +7486,39 @@
                 },
                 "type": "array"
               },
+              "amortization": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "first_date": {
+                    "type": "string"
+                  },
+                  "interval": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "periods": {
+                    "type": "integer"
+                  },
+                  "remainder": {
+                    "type": "string"
+                  },
+                  "rounding": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
               "amount": {
                 "type": "string"
               },
@@ -6003,10 +7573,28 @@
               "include_in_reports": {
                 "type": "boolean"
               },
+              "installment_execution": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "post_first": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
               "installment_id": {
                 "type": "string"
               },
+              "installment_remainder": {
+                "type": "string"
+              },
               "interest": {
+                "type": "string"
+              },
+              "interest_mode": {
                 "type": "string"
               },
               "items": {
@@ -6226,6 +7814,39 @@
           },
           "type": "array"
         },
+        "amortization": {
+          "additionalProperties": false,
+          "properties": {
+            "automatic": {
+              "type": "boolean"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "first_date": {
+              "type": "string"
+            },
+            "interval": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "remainder": {
+              "type": "string"
+            },
+            "rounding": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "amount": {
           "type": "string"
         },
@@ -6280,10 +7901,28 @@
         "include_in_reports": {
           "type": "boolean"
         },
+        "installment_execution": {
+          "additionalProperties": false,
+          "properties": {
+            "automatic": {
+              "type": "boolean"
+            },
+            "post_first": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
         "installment_id": {
           "type": "string"
         },
+        "installment_remainder": {
+          "type": "string"
+        },
         "interest": {
+          "type": "string"
+        },
+        "interest_mode": {
           "type": "string"
         },
         "items": {
@@ -6835,6 +8474,9 @@
               },
               "type": {
                 "type": "integer"
+              },
+              "unconverted": {
+                "type": "integer"
               }
             },
             "type": "object"
@@ -7308,6 +8950,36 @@
     "body_encoding": "json"
   },
   {
+    "id": "PUT /api/books/{book}/native/installments/{key}/execution",
+    "method": "PUT",
+    "path": "/api/books/{book}/native/installments/{key}/execution",
+    "handler": "nativeChangeInstallmentExecution",
+    "read_only": false,
+    "path_parameters": [
+      "book",
+      "key"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "automatic": {
+          "type": "boolean"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
+  },
+  {
     "id": "PUT /api/books/{book}/native/life/{kind}/{key}",
     "method": "PUT",
     "path": "/api/books/{book}/native/life/{kind}/{key}",
@@ -7419,6 +9091,24 @@
     "body_schema": {
       "additionalProperties": false,
       "properties": {
+        "amortization": {
+          "additionalProperties": false,
+          "properties": {
+            "opening_id": {
+              "type": "string"
+            },
+            "principal": {
+              "type": "string"
+            },
+            "remainder": {
+              "type": "string"
+            },
+            "rounding": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "automatic": {
           "type": "boolean"
         },
@@ -7437,8 +9127,14 @@
           },
           "type": "array"
         },
+        "final_adjustment": {
+          "type": "string"
+        },
         "id": {
           "type": "string"
+        },
+        "include_in_assets": {
+          "type": "boolean"
         },
         "index": {
           "type": "integer"
@@ -7466,6 +9162,9 @@
         },
         "paused": {
           "type": "boolean"
+        },
+        "remind_days": {
+          "type": "integer"
         },
         "request_id": {
           "type": "string"
@@ -7499,6 +9198,39 @@
                 "type": "object"
               },
               "type": "array"
+            },
+            "amortization": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic": {
+                  "type": "boolean"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "first_date": {
+                  "type": "string"
+                },
+                "interval": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "periods": {
+                  "type": "integer"
+                },
+                "remainder": {
+                  "type": "string"
+                },
+                "rounding": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
             "amount": {
               "type": "string"
@@ -7554,10 +9286,28 @@
             "include_in_reports": {
               "type": "boolean"
             },
+            "installment_execution": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic": {
+                  "type": "boolean"
+                },
+                "post_first": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
             "installment_id": {
               "type": "string"
             },
+            "installment_remainder": {
+              "type": "string"
+            },
             "interest": {
+              "type": "string"
+            },
+            "interest_mode": {
               "type": "string"
             },
             "items": {
@@ -7728,6 +9478,9 @@
           },
           "type": "object"
         },
+        "transactions_per_run": {
+          "type": "integer"
+        },
         "unit": {
           "type": "string"
         },
@@ -7828,6 +9581,39 @@
                 },
                 "type": "array"
               },
+              "amortization": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "first_date": {
+                    "type": "string"
+                  },
+                  "interval": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "periods": {
+                    "type": "integer"
+                  },
+                  "remainder": {
+                    "type": "string"
+                  },
+                  "rounding": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
               "amount": {
                 "type": "string"
               },
@@ -7882,10 +9668,28 @@
               "include_in_reports": {
                 "type": "boolean"
               },
+              "installment_execution": {
+                "additionalProperties": false,
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  },
+                  "post_first": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
               "installment_id": {
                 "type": "string"
               },
+              "installment_remainder": {
+                "type": "string"
+              },
               "interest": {
+                "type": "string"
+              },
+              "interest_mode": {
                 "type": "string"
               },
               "items": {
@@ -8109,6 +9913,39 @@
           },
           "type": "array"
         },
+        "amortization": {
+          "additionalProperties": false,
+          "properties": {
+            "automatic": {
+              "type": "boolean"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "first_date": {
+              "type": "string"
+            },
+            "interval": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "remainder": {
+              "type": "string"
+            },
+            "rounding": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "amount": {
           "type": "string"
         },
@@ -8163,10 +10000,28 @@
         "include_in_reports": {
           "type": "boolean"
         },
+        "installment_execution": {
+          "additionalProperties": false,
+          "properties": {
+            "automatic": {
+              "type": "boolean"
+            },
+            "post_first": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
         "installment_id": {
           "type": "string"
         },
+        "installment_remainder": {
+          "type": "string"
+        },
         "interest": {
+          "type": "string"
+        },
+        "interest_mode": {
           "type": "string"
         },
         "items": {

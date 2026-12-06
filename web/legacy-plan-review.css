@@ -1,0 +1,21 @@
+.legacy-plan-workspace{min-width:0}
+.legacy-plan-workspace>input{width:min(100%,480px);min-height:44px;margin:8px 0}
+.legacy-plan-card{min-width:0}
+.legacy-plan-card h3,.legacy-review-item h3{margin:0 0 12px;overflow-wrap:anywhere;font-size:15px}
+.legacy-plan-card>p{font-size:12px;color:var(--muted)}
+.legacy-plan-card dl,.legacy-review-item dl{display:grid;gap:12px;margin:16px 0;font-size:12px}
+.legacy-plan-card dl>div,.legacy-review-item dl>div{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:12px;align-items:start}
+.legacy-plan-card dt,.legacy-review-item dt{color:var(--muted)}
+.legacy-plan-card dd,.legacy-review-item dd{margin:0;min-width:0;overflow-wrap:anywhere;text-align:right}
+.legacy-plan-workspace button,.legacy-review-dialog button{min-height:44px}
+.legacy-review-actions{display:flex;flex-wrap:wrap;gap:12px}
+.legacy-review-item{padding:18px 0;min-width:0;border-top:1px solid var(--line)}
+.legacy-review-item .file-info{overflow-wrap:anywhere}
+#modal.legacy-review-dialog .legacy-review-ack{display:flex;align-items:flex-start;gap:10px;margin:20px 0 0;font-size:12px;line-height:1.8}
+#modal.legacy-review-dialog .legacy-review-ack[hidden]{display:none!important}
+.legacy-review-ack input{flex:none;width:18px;min-height:18px;height:18px;margin:2px 0;accent-color:var(--blue)}
+@media(max-width:480px){.legacy-plan-card dl>div,.legacy-review-item dl>div{grid-template-columns:minmax(0,90px) minmax(0,1fr)}.legacy-review-dialog .modal-buttons{flex-wrap:wrap}}
+
+#modal.legacy-review-dialog .modal-buttons button{min-height:44px}
+
+#modal.legacy-review-dialog .legacy-review-ack,#legacyBackToSchedules,#legacySourceDetails{min-height:44px}

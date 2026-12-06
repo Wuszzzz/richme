@@ -1,7 +1,23 @@
 /* Shared spacing for ordinary forms; dedicated transaction editors retain their layout. */
-#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.account-setup-dialog,.fund-dialog,.book-setup-dialog) #modalForm .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin-block:18px}
-#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.account-setup-dialog,.fund-dialog,.book-setup-dialog) #modalForm .form-grid>label{margin:0;min-width:0;line-height:18px}
-#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.account-setup-dialog,.fund-dialog,.book-setup-dialog) #modalForm .form-grid>label>:is(input:not([type=checkbox],[type=radio],[type=hidden]),select,.record-choice,.dialog-select-button){min-height:44px;margin-top:7px}
+:is(#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.book-setup-dialog) #modalForm,.account-create-form) .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px;margin-block:20px;align-items:start}
+:is(#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.book-setup-dialog) #modalForm,.account-create-form) .form-grid>label{margin:0;min-width:0;line-height:20px;overflow-wrap:anywhere}
+:is(#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.book-setup-dialog) #modalForm,.account-create-form) :is(.form-field:not(:where(.field-action-row>label,.toolbar>label,.picker-filter>label)),.form-grid>label,.form-grid>div>label,.account-optional-fields>label,.dialog-form-details-content>label):not(.fund-check):not(:has(input[type=checkbox],input[type=radio])),
+:is(#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.book-setup-dialog) #modalForm,.account-create-form)>label:not(.fund-check):not(:has(input[type=checkbox],input[type=radio])){display:grid;grid-template-columns:minmax(0,1fr);row-gap:12px;align-content:start;line-height:20px;min-width:0}
+:is(#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.book-setup-dialog) #modalForm,.account-create-form) :is(.form-field:not(:where(.field-action-row>label,.toolbar>label,.picker-filter>label)),.form-grid>label,.form-grid>div>label,.account-optional-fields>label,.dialog-form-details-content>label)>:is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select,.record-choice,.dialog-select-button,strong),
+:is(#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.book-setup-dialog) #modalForm,.account-create-form)>label>:is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select,.record-choice,.dialog-select-button,strong){min-height:44px;margin-top:0}
+:is(#modalForm,.account-create-form) .form-field-caption{display:block;min-width:0;max-width:100%;line-height:20px;overflow-wrap:anywhere}
+:is(#modalForm,.account-create-form) .form-field[hidden]{display:none!important}
+:is(#modalForm,.account-create-form) :is(.record-choice,.dialog-select-button):focus-visible{outline:2px solid var(--blue);outline-offset:-3px;border-color:var(--blue)}
+:is(#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.book-setup-dialog) #modalForm,.account-create-form) :is(input[type=date],input[type=month],input[type=datetime-local]){height:44px;box-sizing:border-box}
+:is(#modalForm,.account-create-form) label>strong{display:block;min-height:44px;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas);color:var(--ink);font-size:14px;font-weight:500;line-height:22px;overflow-wrap:anywhere;box-sizing:border-box}
+:is(#modalForm,.account-create-form) .fund-account-flags{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px 22px;width:100%;margin:20px 0 0}
+:is(#modalForm,.account-create-form) .fund-account-flags>.fund-check{min-height:30px;margin:0;gap:8px;line-height:22px;white-space:normal}
+:is(#modalForm,.account-create-form) .fund-account-flags>.fund-check>input{flex:none;width:16px;height:16px;min-height:16px;margin:0}
+:is(#modalForm,.account-create-form) .fund-account-flags+:is(.account-form-help,.file-info){margin:8px 0 0;line-height:1.8;overflow-wrap:anywhere}
+:is(#modalForm,.account-create-form) .basic-account-tags{display:grid;justify-items:start;gap:10px;margin:20px 0;min-width:0}
+:is(#modalForm,.account-create-form) .basic-account-tags>label{margin:0;line-height:20px}
+:is(#modalForm,.account-create-form) .basic-account-tags>.record-tags{margin:0;min-width:0;max-width:100%}
+:is(#modalForm,.account-create-form) .basic-account-tags>.record-tags:empty{display:none}
 #modal #modalForm>details:not([class]){border:1px solid var(--line);border-radius:12px;margin-top:20px;padding:0 16px}
 #modal #modalForm>details:not([class])>summary{padding:16px 0;cursor:pointer;font-weight:500;color:var(--ink)}
 #modal #modalForm>details:not([class])>.form-grid{margin-top:0}
@@ -90,7 +106,7 @@
 #modal.subscription-dialog .modal-buttons>button.danger{margin-right:auto;border-color:transparent;padding-inline:0;min-width:0}
 html[data-theme=dark] .subscription-auto input:checked{background:#3776d7}
 @media(max-width:600px){
- #modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.account-setup-dialog,.fund-dialog,.book-setup-dialog) #modalForm .form-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+ :is(#modal:not(.record-dialog,.record-menu-dialog,.transaction-dialog,.multi-record-dialog,.statement-dialog,.book-setup-dialog) #modalForm,.account-create-form) .form-grid{grid-template-columns:minmax(0,1fr);gap:18px}
  #modal.subscription-dialog{padding:20px;width:calc(100vw - 24px)}
  #modal.subscription-dialog .modal-head{margin-bottom:20px}
  #modal.subscription-dialog .subscription-price-fields{grid-template-columns:minmax(0,1fr) 128px;gap:10px}

@@ -126,19 +126,16 @@ func (s *Store) DetailedReport(ctx context.Context, q ReportFilter) (map[string]
 		tagNames[fmt.Sprint(r["TagID"])] = fmt.Sprint(r["TagName"])
 	}
 	type sum struct {
-		Income, Expense float64
+		Income, Expense reportAggregate
 		Count           int
 	}
 	groups := map[string]*sum{}
 	totals := sum{}
 	filtered := []map[string]any{}
 	included := []map[string]any{}
+	amountFilterUnknown := 0
 	for _, row := range rows {
 		if q.SubjectType != 0 && parseInt(row["SubjectType"]) != int64(q.SubjectType) {
-			continue
-		}
-		amount := number(row["Amount"])
-		if math.Abs(amount) < minimum || math.Abs(amount) > maximum {
 			continue
 		}
 		if len(categorySet) > 0 && !categorySet[fmt.Sprint(row["SubjectID"])] {
@@ -155,13 +152,23 @@ func (s *Store) DetailedReport(ctx context.Context, q ReportFilter) (map[string]
 		if q.Keyword != "" && !strings.Contains(strings.ToLower(fmt.Sprint(row["Remark"])+names[fmt.Sprint(row["SubjectID"])]+fmt.Sprint(row["AccountNames"])), strings.ToLower(q.Keyword)) {
 			continue
 		}
+		if q.Minimum != "" || q.Maximum != "" {
+			if row["Amount"] == nil {
+				amountFilterUnknown++
+				continue
+			}
+			amount := number(row["Amount"])
+			if math.Abs(amount) < minimum || math.Abs(amount) > maximum {
+				continue
+			}
+		}
 		income := parseInt(row["SubjectType"]) == 1
 		included = append(included, row)
 		totals.Count++
 		if income {
-			totals.Income += amount
+			totals.Income.add(row["Amount"])
 		} else {
-			totals.Expense += amount
+			totals.Expense.add(row["Amount"])
 		}
 		keys := []string{}
 		date := fmt.Sprint(row["TransDate"])
@@ -214,9 +221,9 @@ func (s *Store) DetailedReport(ctx context.Context, q ReportFilter) (map[string]
 			g := groups[key]
 			g.Count++
 			if income {
-				g.Income += amount
+				g.Income.add(row["Amount"])
 			} else {
-				g.Expense += amount
+				g.Expense.add(row["Amount"])
 			}
 		}
 	}
@@ -267,7 +274,7 @@ func (s *Store) DetailedReport(ctx context.Context, q ReportFilter) (map[string]
 				name = "无标签"
 			}
 		}
-		series = append(series, map[string]any{"key": key, "name": name, "income": round2(g.Income), "expense": round2(g.Expense), "net": round2(g.Income - g.Expense), "count": g.Count})
+		series = append(series, map[string]any{"key": key, "name": name, "income": g.Income.value(), "expense": g.Expense.value(), "net": reportDifference(g.Income, g.Expense), "known_income": round2(g.Income.Known), "known_expense": round2(g.Expense.Known), "unconverted": g.Income.Missing + g.Expense.Missing, "count": g.Count})
 	}
 	encoded, e := json.Marshal(map[string]any{"start": q.Start, "end": q.End, "group": q.Group, "subject_type": q.SubjectType, "currency": currency, "rows": included, "series": series})
 	if e != nil {
@@ -279,14 +286,14 @@ func (s *Store) DetailedReport(ctx context.Context, q ReportFilter) (map[string]
 		return nil, ErrConflict
 	}
 	total, seriesTotal := len(filtered), len(series)
-	detailIncome, detailExpense := 0.0, 0.0
+	detailIncome, detailExpense := reportAggregate{}, reportAggregate{}
 	transactionIDs := map[string]bool{}
 	for _, row := range filtered {
 		transactionIDs[stringsTrim(row["TransID"])] = true
 		if parseInt(row["SubjectType"]) == 1 {
-			detailIncome += number(row["Amount"])
+			detailIncome.add(row["Amount"])
 		} else {
-			detailExpense += number(row["Amount"])
+			detailExpense.add(row["Amount"])
 		}
 	}
 	if q.Limit > 0 && !q.Export {
@@ -304,7 +311,7 @@ func (s *Store) DetailedReport(ctx context.Context, q ReportFilter) (map[string]
 	if q.SummaryOnly {
 		filtered = []map[string]any{}
 	}
-	return map[string]any{"start": q.Start, "end": q.End, "group": q.Group, "currency": currency, "income": round2(totals.Income), "expense": round2(totals.Expense), "net": round2(totals.Income - totals.Expense), "count": totals.Count, "detail_income": round2(detailIncome), "detail_expense": round2(detailExpense), "detail_net": round2(detailIncome - detailExpense), "transactions": len(transactionIDs), "total": total, "series_total": seriesTotal, "detail_group": q.DetailGroup, "series": series, "rows": filtered, "etag": etag, "tag_overlap": q.Group == "tag", "account_overlap": q.Group == "account"}, tx.Commit()
+	return map[string]any{"start": q.Start, "end": q.End, "group": q.Group, "currency": currency, "income": totals.Income.value(), "expense": totals.Expense.value(), "net": reportDifference(totals.Income, totals.Expense), "known_income": round2(totals.Income.Known), "known_expense": round2(totals.Expense.Known), "unconverted": totals.Income.Missing + totals.Expense.Missing, "amount_filter_unconverted": amountFilterUnknown, "count": totals.Count, "detail_income": detailIncome.value(), "detail_expense": detailExpense.value(), "detail_net": reportDifference(detailIncome, detailExpense), "detail_unconverted": detailIncome.Missing + detailExpense.Missing, "transactions": len(transactionIDs), "total": total, "series_total": seriesTotal, "detail_group": q.DetailGroup, "series": series, "rows": filtered, "etag": etag, "tag_overlap": q.Group == "tag", "account_overlap": q.Group == "account"}, tx.Commit()
 }
 func setsOverlap(a, b []string) bool {
 	for _, x := range a {

@@ -1,0 +1,81 @@
+/* Shared search/filter rows: bounded controls, consistent baselines, responsive wrapping. */
+/* A titled workspace owns the visible page heading. Keep the toolbar h1 as
+   the document landmark, without repeating the same label above the content. */
+#page>.life-page-heading>.life-heading-actions>button{min-height:44px;white-space:normal;line-height:20px}
+@media(min-width:761px){
+ #shell:has(#page :is(.life-page-heading,.settings-intro,.account-ledger-header,.fund-account-heading,.module-title)) .app-toolbar>#pageTitle{position:absolute;width:1px;min-width:0;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;transform:none}
+ #page>.life-page-heading{align-items:center;flex-wrap:wrap;gap:18px 24px;padding-top:4px;margin-bottom:22px}
+ #page>.life-page-heading>div:first-child{flex:1 1 230px;min-width:0}
+ #page>.life-page-heading h2{font-size:22px;line-height:1.4;letter-spacing:-.02em;margin:0 0 7px;overflow-wrap:anywhere}
+ #page>.life-page-heading p{max-width:56ch;line-height:1.8;overflow-wrap:anywhere}
+ #page>.life-page-heading>.life-heading-actions{flex:0 1 auto;justify-content:flex-end;max-width:100%;min-width:0}
+}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter){display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter)>:is(input:not([type=checkbox],[type=radio],[type=hidden]),select,button){width:auto;min-height:40px;margin-block:0;box-sizing:border-box;font-size:12px;line-height:20px}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter)>input[type=search]{flex:1 1 220px;width:auto;min-width:160px;max-width:360px}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter)>input[type=date]{flex:0 1 145px;width:145px;min-width:0}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.statement-preview-toolbar,.items-filters,.budget-category-filters)>select{flex:0 1 170px;width:170px;min-width:0;max-width:100%}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter)>label{display:flex;flex-direction:row;align-items:center;gap:8px;min-width:0;margin:0;line-height:20px;white-space:nowrap}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.statement-preview-toolbar,.items-filters,.budget-category-filters)>label:not(.fund-check){display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 1 auto;line-height:20px;white-space:nowrap}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.statement-preview-toolbar,.items-filters,.budget-category-filters)>label>:is(select,.record-choice,.dialog-select-button){width:160px;min-width:0;max-width:220px;min-height:40px;margin-block:0;font-size:12px;line-height:20px}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter)>button{flex:none;white-space:nowrap;padding:9px 13px}
+:is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.items-filters,.budget-category-filters)>.fund-check{min-height:40px;flex:none}
+.tag-link-toolbar>span{width:auto;flex:0 1 auto;line-height:1.7}
+:is(.tag-batch-actions,.category-batch-actions){display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--canvas)}
+:is(.tag-batch-actions,.category-batch-actions)>button{min-height:36px;font-size:12px;padding:7px 11px}
+:is(.tag-batch-actions,.category-batch-actions)>span{font-size:12px;line-height:1.7;color:var(--muted)}
+
+/* Account filters and card selection share a deliberate management mode. */
+.account-list-panel{min-width:0;margin-top:22px}
+.accounts-home-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0;padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.accounts-home-filters{display:flex;align-items:center;flex-wrap:wrap;gap:10px;flex:1 1 440px;min-width:0}
+.accounts-home-filters>input[type=search]{flex:1 1 180px;width:auto;min-width:160px;max-width:300px;margin:0;font-size:12px}
+.accounts-home-filters>select{flex:0 1 168px;width:168px;max-width:168px;min-width:0;margin:0;font-size:12px;padding-right:32px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23828fa3' stroke-width='1.5' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat}
+.accounts-home-filters>.fund-check{margin:0;min-height:40px;gap:7px;font-size:12px;flex:none}
+.accounts-home-filters>.fund-check>input{width:16px;height:16px;min-height:16px;margin:0;flex:none}
+.accounts-home-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:none;margin-left:auto}
+.accounts-home-actions>button{min-height:40px;margin:0;padding:8px 11px;font-size:12px;white-space:nowrap}
+.accounts-home-filters>:is(input[type=search],select){height:40px;min-height:40px;padding-block:8px;box-sizing:border-box}
+#accountManageToggle[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:var(--canvas)}
+.account-batch-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 15px;margin-top:12px;border:1px solid color-mix(in srgb,var(--blue) 28%,var(--line));background:color-mix(in srgb,var(--blue) 5%,var(--surface));border-radius:12px}
+.account-batch-toolbar[hidden]{display:none}
+#accountSelectedCount{font-size:12px;color:var(--ink);line-height:1.8}
+.account-batch-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.account-batch-actions>button{min-height:36px;padding:7px 11px;font-size:12px;white-space:nowrap}
+.accounts-home-group{margin-top:24px}.accounts-home-group .asset-account-list{margin-top:0}
+.accounts-home-group .account-home-card{position:relative;display:block;padding:20px;overflow:hidden;min-width:0;cursor:default;border:1px solid var(--line);transition:border-color .15s,background .15s}
+.accounts-home-group .account-home-card.is-managing{padding-top:52px}
+.accounts-home-group .account-home-card.is-selected{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 4%,var(--surface))}
+.account-home-card .account-home-open{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:8px 12px;width:100%;min-width:0;padding:0;border:0;background:transparent;text-align:left;border-radius:8px;color:var(--ink)}
+.account-home-card .account-mark{width:40px;height:40px;border-radius:12px;flex:none}
+.account-home-card .account-home-info{display:block;min-width:0;padding-right:22px}
+.account-home-card .account-home-info>b{display:block;font-size:14px;line-height:1.6;overflow-wrap:anywhere;font-weight:550}
+.account-home-card .account-home-info>small{display:block;margin:4px 0 0;font-size:11px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.account-home-card .account-home-balance{grid-column:1/-1;display:block;font-size:23px;font-weight:600;line-height:1.4;margin:9px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.account-home-card .account-home-caption{grid-column:1/-1;display:block;margin:0;line-height:1.7;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.account-home-card .account-home-edit{position:absolute;top:12px;right:12px;width:30px;height:30px;min-height:30px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:20px;line-height:1}
+.account-home-card .account-home-edit:hover{color:var(--ink);background:var(--canvas)}
+.account-home-card .account-tag-select{position:absolute;top:12px;left:20px;display:flex;align-items:center;gap:8px;width:auto;min-height:30px;margin:0;font-size:12px;line-height:20px;color:var(--muted);cursor:pointer}
+.account-home-card .account-tag-select>input{width:16px;height:16px;min-height:16px;margin:0;flex:none;accent-color:var(--blue)}
+@media(max-width:1180px){.accounts-home-group .asset-account-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.accounts-home-group .asset-account-list{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+ :is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter){gap:9px}
+ :is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.statement-preview-toolbar,.items-filters,.budget-category-filters){align-items:flex-end}
+ :is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter)>input[type=search]{flex:1 1 100%;width:100%;min-width:0;max-width:none}
+ :is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.statement-preview-toolbar,.items-filters,.budget-category-filters)>label:not(.fund-check){flex:1 1 calc(50% - 5px);min-width:0;white-space:normal;flex-wrap:wrap;gap:6px}
+ :is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.statement-preview-toolbar,.items-filters,.budget-category-filters)>label>:is(select,.record-choice,.dialog-select-button){width:100%;max-width:none;min-height:44px}
+ :is(.journal-search-row,.account-ledger-filter)>input[type=date]{flex:1 1 calc(50% - 20px);width:calc(50% - 20px);min-width:0}
+ :is(.category-filters,.tag-filters,.people-toolbar,.template-manager-toolbar,.tag-link-toolbar,.journal-search-row,.statement-preview-toolbar,.report-detail-search,.account-ledger-filter,.items-filters,.budget-category-filters,.fund-transaction-filter)>:is(input:not([type=checkbox],[type=radio],[type=hidden]),select,button){min-height:44px}
+ .accounts-home-toolbar{padding:12px;gap:12px}.accounts-home-filters{flex-basis:100%;gap:10px}
+ .accounts-home-filters>input[type=search]{flex-basis:100%;width:100%;min-width:0;max-width:none}
+ .accounts-home-filters>select{flex:1 1 0;max-width:none;width:auto;min-width:0}
+ .accounts-home-filters>:is(input[type=search],select),.accounts-home-filters>.fund-check{height:44px;min-height:44px}
+ .accounts-home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;width:100%}.accounts-home-actions>button{min-height:40px}
+ .account-batch-toolbar{align-items:stretch;padding:12px}.account-batch-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.account-batch-actions>button{min-height:40px}
+ .accounts-home-group .account-home-card{padding:18px}.accounts-home-group .account-home-card.is-managing{padding-top:50px}.account-home-card .account-tag-select{left:18px}.account-home-card .account-home-balance{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){.accounts-home-group .account-home-card{transition:none}}
+/* Let final actions scroll clear of the record button and sync shortcut. */
+#shell>main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+@media(max-width:760px){#shell>main{padding-bottom:calc(220px + env(safe-area-inset-bottom))}}

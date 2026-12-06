@@ -11,25 +11,27 @@ import (
 )
 
 type InvestmentReportRow struct {
-	ID            string  `json:"id"`
-	Account       string  `json:"account_id"`
-	AccountName   string  `json:"account_name"`
-	Family        string  `json:"family"`
-	Object        string  `json:"object_id"`
-	Code          string  `json:"code"`
-	Name          string  `json:"name"`
-	Currency      string  `json:"currency"`
-	Date          string  `json:"date"`
-	Time          string  `json:"time"`
-	Type          string  `json:"type"`
-	Treatment     string  `json:"treatment"`
-	Quantity      float64 `json:"quantity"`
-	QuantityExact string  `json:"quantity_exact,omitempty"`
-	Fee           float64 `json:"fee"`
-	Cash          float64 `json:"cash"`
-	Profit        float64 `json:"profit"`
-	Remark        string  `json:"remark"`
-	Sort          float64 `json:"-"`
+	ID             string   `json:"id"`
+	Account        string   `json:"account_id"`
+	AccountName    string   `json:"account_name"`
+	Family         string   `json:"family"`
+	Object         string   `json:"object_id"`
+	Code           string   `json:"code"`
+	Name           string   `json:"name"`
+	Currency       string   `json:"currency"`
+	Date           string   `json:"date"`
+	Time           string   `json:"time"`
+	Type           string   `json:"type"`
+	Treatment      string   `json:"treatment"`
+	Quantity       float64  `json:"quantity"`
+	QuantityExact  string   `json:"quantity_exact,omitempty"`
+	AmountChange   *float64 `json:"amount_change,omitempty"`
+	Fee            float64  `json:"fee"`
+	Cash           float64  `json:"cash"`
+	Profit         float64  `json:"profit"`
+	Remark         string   `json:"remark"`
+	Sort           float64  `json:"-"`
+	missingProduct bool
 }
 type InvestmentReportGroup struct {
 	Account     string  `json:"account_id"`
@@ -86,7 +88,7 @@ func (s *Store) InvestmentReport(ctx context.Context, q Query, export bool) (Inv
 		return out, errors.New("分页无效")
 	}
 	family, grouping := q.Filters["family"], q.Filters["group"]
-	if family != "" && !containsName([]string{"fund", "security", "bond", "metal", "crypto"}, family) {
+	if family != "" && !containsName([]string{"fund", "security", "bond", "metal", "crypto", "wealth", "money"}, family) {
 		return out, errors.New("投资类型无效")
 	}
 	if grouping == "" {
@@ -102,7 +104,7 @@ func (s *Store) InvestmentReport(ctx context.Context, q Query, export bool) (Inv
 		return out, e
 	}
 	defer tx.Rollback()
-	accounts, e := queryTx(tx, "SELECT AccountID,AccountName,AccountTypeID,Currency FROM Account WHERE AccountTypeID IN (8,9,10,14,66)")
+	accounts, e := queryTx(tx, "SELECT AccountID,AccountName,AccountTypeID,Currency FROM Account WHERE AccountTypeID IN (8,9,10,14,15,20,66)")
 	if e != nil {
 		return out, e
 	}
@@ -127,6 +129,58 @@ func (s *Store) InvestmentReport(ctx context.Context, q Query, export bool) (Inv
 	currencyIDs := map[string]map[string]bool{}
 	allIDs := map[string]bool{}
 	rows := []InvestmentReportRow{}
+	appendEvent := func(row InvestmentReportRow, buy, sell bool) {
+		if tag := q.Filters["tag"]; tag != "" && !containsName(splitNonempty(stringsTrim(transMap[row.ID]["Tags"])), tag) {
+			return
+		}
+		if q.Search != "" && !strings.Contains(strings.ToLower(row.AccountName+row.Code+row.Name+row.Remark+row.Type+row.Treatment), strings.ToLower(q.Search)) {
+			return
+		}
+		row.Fee, row.Cash, row.Profit = round2(row.Fee), round2(row.Cash), round2(row.Profit)
+		rows = append(rows, row)
+		allIDs[row.ID] = true
+		gkey := row.Account + ":" + row.Object
+		if grouping == "account" {
+			gkey = row.Account
+		}
+		if groups[gkey] == nil {
+			groups[gkey] = &InvestmentReportGroup{Account: row.Account, AccountName: row.AccountName, Family: row.Family, Object: row.Object, Code: row.Code, Name: row.Name, Currency: row.Currency}
+			groupIDs[gkey] = map[string]bool{}
+			if grouping == "account" {
+				groups[gkey].Object = ""
+				groups[gkey].Code = ""
+				groups[gkey].Name = "全部产品"
+			}
+		}
+		g := groups[gkey]
+		groupIDs[gkey][row.ID] = true
+		g.Count = len(groupIDs[gkey])
+		g.Fee += row.Fee
+		g.Cash += row.Cash
+		g.Profit += row.Profit
+		if buy {
+			g.Buys++
+		}
+		if sell {
+			g.Sells++
+		}
+		if row.Treatment == "摊薄成本" {
+			g.Diluted++
+		}
+		if totals[row.Currency] == nil {
+			totals[row.Currency] = &InvestmentCurrencyTotal{Currency: row.Currency}
+			currencyIDs[row.Currency] = map[string]bool{}
+		}
+		c := totals[row.Currency]
+		currencyIDs[row.Currency][row.ID] = true
+		c.Count = len(currencyIDs[row.Currency])
+		c.Fee += row.Fee
+		c.Cash += row.Cash
+		c.Profit += row.Profit
+		if row.Treatment == "摊薄成本" {
+			c.Diluted++
+		}
+	}
 	eventCount := 0
 	families := append([]investmentFamily{{Code: "fund", ObjectTable: "Fund", ObjectColumn: "FundID", AccountType: 10}}, investmentFamilies...)
 	for _, f := range families {
@@ -216,57 +270,29 @@ func (s *Store) InvestmentReport(ctx context.Context, q Query, export bool) (Inv
 					row.Treatment = "摊薄成本"
 				}
 			}
-			if tag := q.Filters["tag"]; tag != "" && !containsName(splitNonempty(stringsTrim(t["Tags"])), tag) {
-				continue
-			}
-			if q.Search != "" && !strings.Contains(strings.ToLower(row.AccountName+row.Code+row.Name+row.Remark+row.Type+row.Treatment), strings.ToLower(q.Search)) {
-				continue
-			}
-			row.Fee, row.Cash, row.Profit = round2(row.Fee), round2(row.Cash), round2(row.Profit)
-			rows = append(rows, row)
-			allIDs[v.ID] = true
-			gkey := key
-			if grouping == "account" {
-				gkey = v.Account
-			}
-			if groups[gkey] == nil {
-				groups[gkey] = &InvestmentReportGroup{Account: v.Account, AccountName: row.AccountName, Family: f.Code, Object: v.Fund, Code: row.Code, Name: row.Name, Currency: row.Currency}
-				groupIDs[gkey] = map[string]bool{}
-				if grouping == "account" {
-					groups[gkey].Object = ""
-					groups[gkey].Code = ""
-					groups[gkey].Name = "全部产品"
-				}
-			}
-			g := groups[gkey]
-			groupIDs[gkey][v.ID] = true
-			g.Count = len(groupIDs[gkey])
-			g.Fee += row.Fee
-			g.Cash += row.Cash
-			g.Profit += row.Profit
-			if v.Kind == 29 || v.Kind == 32 || v.Kind == 99 {
-				g.Buys++
-			}
-			if v.Kind == 30 || v.Kind == 101 {
-				g.Sells++
-			}
-			if row.Treatment == "摊薄成本" {
-				g.Diluted++
-			}
-			if totals[row.Currency] == nil {
-				totals[row.Currency] = &InvestmentCurrencyTotal{Currency: row.Currency}
-				currencyIDs[row.Currency] = map[string]bool{}
-			}
-			c := totals[row.Currency]
-			currencyIDs[row.Currency][v.ID] = true
-			c.Count = len(currencyIDs[row.Currency])
-			c.Fee += row.Fee
-			c.Cash += row.Cash
-			c.Profit += row.Profit
-			if row.Treatment == "摊薄成本" {
-				c.Diluted++
-			}
+			appendEvent(row, v.Kind == 29 || v.Kind == 32 || v.Kind == 99, v.Kind == 30 || v.Kind == 101)
 		}
+	}
+	amountRows, err := amountInvestmentReportRowsTx(tx, family)
+	if err != nil {
+		return out, err
+	}
+	if eventCount+len(amountRows) > 200000 {
+		return out, errors.New("投资历史超过 200,000 项，请拆分账本后统计")
+	}
+	for _, row := range amountRows {
+		if row.Date < q.Start || row.Date > q.End || family != "" && row.Family != family || q.Filters["account"] != "" && row.Account != q.Filters["account"] || q.Filters["object"] != "" && row.Object != q.Filters["object"] {
+			continue
+		}
+		a := accountMap[row.Account]
+		if a == nil {
+			return out, errors.New("投资记录关联资料缺失，请先核对账本")
+		}
+		if row.missingProduct {
+			return out, errors.New("投资记录关联产品缺失，请先核对账本")
+		}
+		row.AccountName, row.Currency = stringsTrim(a["AccountName"]), stringsTrim(a["Currency"])
+		appendEvent(row, row.Type == "申购" || row.Type == "红利再投", row.Type == "赎回")
 	}
 	allGroups := []InvestmentReportGroup{}
 	for _, g := range groups {
