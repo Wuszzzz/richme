@@ -1292,6 +1292,25 @@
     ]
   },
   {
+    "id": "GET /api/books/{book}/native/security-directory",
+    "method": "GET",
+    "path": "/api/books/{book}/native/security-directory",
+    "handler": "productSecurityDirectory",
+    "read_only": true,
+    "path_parameters": [
+      "book"
+    ],
+    "query_parameters": [
+      "category",
+      "etag",
+      "exchange",
+      "limit",
+      "market",
+      "offset",
+      "search"
+    ]
+  },
+  {
     "id": "GET /api/books/{book}/native/status-definitions",
     "method": "GET",
     "path": "/api/books/{book}/native/status-definitions",
@@ -5976,6 +5995,42 @@
         },
         "revision": {
           "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "body_encoding": "json"
+  },
+  {
+    "id": "POST /api/books/{book}/native/security-directory/refresh",
+    "method": "POST",
+    "path": "/api/books/{book}/native/security-directory/refresh",
+    "handler": "productRefreshSecurityDirectory",
+    "read_only": false,
+    "path_parameters": [
+      "book"
+    ]
+  },
+  {
+    "id": "POST /api/books/{book}/native/security-directory/select",
+    "method": "POST",
+    "path": "/api/books/{book}/native/security-directory/select",
+    "handler": "productSelectDirectorySecurity",
+    "read_only": false,
+    "path_parameters": [
+      "book"
+    ],
+    "body_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "etag": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
         }
       },
       "type": "object"

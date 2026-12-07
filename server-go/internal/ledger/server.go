@@ -43,39 +43,41 @@ CREATE TABLE IF NOT EXISTS budgets(id TEXT PRIMARY KEY,book_id TEXT NOT NULL REF
 `
 
 type Server struct {
-	DB                  *sql.DB
-	DBPath              string
-	WebDir              string
-	NativeDir           string
-	BackupDir           string
-	Version             string
-	BackupInterval      time.Duration
-	BackupRetainDays    int
-	BackupMinKeep       int
-	MinFreeBytes        uint64
-	startedAt           time.Time
-	opsMu               sync.Mutex
-	lastBackupError     bool
-	requestCount        atomic.Uint64
-	serverErrors        atomic.Uint64
-	activeRequests      atomic.Int64
-	diskSpace           func(string) (uint64, error)
-	requestGate         sync.RWMutex
-	pushSender          pushTransport
-	dailyPushMu         sync.Mutex
-	authMu              sync.Mutex
-	loginAttempts       map[string]loginAttempt
-	bookCreateMu        sync.Mutex
-	nativeMu            sync.Mutex
-	nativeStores        map[string]*pixiucore.Store
-	fundDirectory       fundDirectoryCache
-	fundDirectorySource pixiucore.FundDirectorySource
-	fundNAVSource       pixiucore.NAVSource
-	fundMarket          fundMarketCache
-	fundMarketSource    pixiucore.FundMarketSource
-	xiaobeiSource       xiaobei.Source
-	xiaobeiMu           sync.Mutex
-	xiaobeiSMS          map[string]time.Time
+	DB                      *sql.DB
+	DBPath                  string
+	WebDir                  string
+	NativeDir               string
+	BackupDir               string
+	Version                 string
+	BackupInterval          time.Duration
+	BackupRetainDays        int
+	BackupMinKeep           int
+	MinFreeBytes            uint64
+	startedAt               time.Time
+	opsMu                   sync.Mutex
+	lastBackupError         bool
+	requestCount            atomic.Uint64
+	serverErrors            atomic.Uint64
+	activeRequests          atomic.Int64
+	diskSpace               func(string) (uint64, error)
+	requestGate             sync.RWMutex
+	pushSender              pushTransport
+	dailyPushMu             sync.Mutex
+	authMu                  sync.Mutex
+	loginAttempts           map[string]loginAttempt
+	bookCreateMu            sync.Mutex
+	nativeMu                sync.Mutex
+	nativeStores            map[string]*pixiucore.Store
+	fundDirectory           fundDirectoryCache
+	fundDirectorySource     pixiucore.FundDirectorySource
+	securityDirectory       securityDirectoryCache
+	securityDirectorySource pixiucore.SecurityDirectorySource
+	fundNAVSource           pixiucore.NAVSource
+	fundMarket              fundMarketCache
+	fundMarketSource        pixiucore.FundMarketSource
+	xiaobeiSource           xiaobei.Source
+	xiaobeiMu               sync.Mutex
+	xiaobeiSMS              map[string]time.Time
 }
 type identity struct {
 	ID, Name string

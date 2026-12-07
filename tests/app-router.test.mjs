@@ -118,3 +118,12 @@ test('internal account fallback during history restoration does not wait on its 
  f.ctx.render=async()=>{if(f.state.module==='accounts')return f.ctx.modernNavigate('accountDetail','',{accountID:'bank',internal:true});f.ctx.appRouteDidRender()};
  f.history.back();await flush();assert.equal(f.location.hash,'#/books/B/accounts/bank');assert.equal(f.state.accountID,'bank');assert.equal(f.run('appRouter.processing'),false);
 });
+
+test('reselecting Accounts or the selected ledger keeps the same route, view and page scroll',async()=>{
+ const f=fixture();await f.start();await f.ctx.modernNavigate('accountDetail','',{accountID:'fund'});const hash=f.location.hash,entries=f.entries.length;f.window.scrollY=370;f.ledger.search='保留筛选';let renders=0;f.ctx.render=async()=>{renders++};
+ assert.equal(await f.ctx.modernNavigate('accounts'),true);assert.equal(await f.ctx.modernNavigate('accountDetail','',{accountID:'fund'}),true);assert.equal(renders,0);assert.equal(f.state.accountID,'fund');assert.equal(f.location.hash,hash);assert.equal(f.entries.length,entries);assert.equal(f.window.scrollY,370);assert.equal(f.ledger.search,'保留筛选');
+ await f.ctx.modernNavigate('accounts','management');assert.equal(renders,1);assert.equal(f.state.object,'management');
+});
+test('reselecting Accounts still honors unsaved-modal navigation protection',async()=>{
+ const f=fixture();await f.start();await f.ctx.modernNavigate('accountDetail','',{accountID:'fund'});f.node('#modal').open=true;f.setBlocked(true);assert.equal(await f.ctx.modernNavigate('accounts'),false);assert.equal(f.node('#modal').open,true);assert.equal(f.state.accountID,'fund');
+});

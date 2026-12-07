@@ -11,7 +11,7 @@
 .fund-account-heading{display:flex;align-items:center;gap:12px}.fund-account-heading .account-mark{height:44px;width:44px;flex-shrink:0}.fund-account-heading h2{margin:0 0 5px;font-size:20px}.fund-account-heading small{color:var(--muted);font-size:12px}
 .fund-account-flags{display:flex;align-items:center;gap:18px;margin-left:auto;flex-wrap:wrap}.fund-check{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:12px;font-weight:400;color:#68758a;margin:0;cursor:pointer}.fund-check input[type=checkbox],.fund-refresh-list input[type=checkbox]{width:15px;height:15px;min-height:0;flex-shrink:0;accent-color:var(--blue);margin:0}
 .fund-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;padding:24px 0 22px;margin-top:10px}.fund-summary>div{min-width:0;border-right:1px solid #edf0f5}.fund-summary>div:last-child{border:0}.fund-summary small{display:block;font-size:11px;color:#8490a2;margin-bottom:9px}.fund-summary strong{display:block;font-size:clamp(15px,1.4vw,23px);font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
-.fund-gain{color:#d05e58!important}.fund-loss{color:#23957e!important}.fund-toolbar{display:flex;flex-wrap:wrap;gap:7px;padding-top:17px;border-top:1px solid #edf0f5}.fund-toolbar button{font-size:11px;padding:8px 10px;min-height:33px}
+.fund-gain{color:var(--investment-gain,#df7469)!important}.fund-loss{color:var(--investment-loss,#61bd7c)!important}.fund-toolbar{display:flex;flex-wrap:wrap;gap:7px;padding-top:17px;border-top:1px solid #edf0f5}.fund-toolbar button{font-size:11px;padding:8px 10px;min-height:33px}
 .fund-valuation-note{color:#947339;background:#fffaf0;border:1px solid #f2e7cf;padding:12px 14px;border-radius:9px;font-size:12px;line-height:1.7;margin:16px 0 0}
 .fund-section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:18px}.fund-section-head h2{font-size:16px;margin:0 0 5px}.fund-section-head h2 small{font-size:12px;font-weight:400;margin-left:6px}.fund-section-head small{color:var(--muted);font-size:11px}.fund-section-head>div>.fund-check{margin-top:12px}
 .fund-table-scroll{overflow:auto;overscroll-behavior-x:contain;max-width:100%;border-top:1px solid #eaf0f6}.fund-table-scroll table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}.fund-table-scroll th{color:#8793a5;background:#f8fafd;font-size:11px;font-weight:500}.fund-table-scroll th,.fund-table-scroll td{padding:15px 12px;border-bottom:1px solid #eef1f6;text-align:right}.fund-table-scroll th:first-child,.fund-table-scroll th:nth-child(2),.fund-table-scroll td:nth-child(2){text-align:left}.fund-table-scroll td small{display:block;font-size:10px;color:#9aa4b3;margin-top:5px}.fund-table-scroll th button{background:transparent;border:0;padding:0;color:inherit;font-size:inherit;white-space:nowrap}.fund-table-scroll tr.selected td,.fund-table-scroll tr.selected th[scope=row]{background:#edf4ff}.fund-table-scroll th[scope=row]{background:white;font-size:12px}.fund-table-scroll tbody tr:hover td,.fund-table-scroll tbody tr:hover th[scope=row]{background:#f4f8ff}.fund-select{border:0!important;background:transparent!important;color:inherit!important;padding:0!important;text-align:left}.fund-name{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
@@ -36,3 +36,16 @@
 .recording-preference-list{display:grid;gap:15px;margin:18px 0}.recording-preference-list .fund-check{line-height:1.6;align-items:start}.recording-preference-list>label:not(.fund-check){max-width:240px}
 
 .picker-common-heading{font-size:11px;color:#8795a8;padding:11px 10px 6px;letter-spacing:.04em}
+
+/* Keep institution marks, names and balances in separate columns. */
+@media(min-width:1201px){.fund-workspace{grid-template-columns:248px minmax(0,1fr)}}
+@media(min-width:1800px){.fund-workspace{grid-template-columns:264px minmax(0,1fr)}}
+@media(min-width:901px) and (max-width:1200px){.fund-workspace{grid-template-columns:224px minmax(0,1fr)}}
+#fundAccountGroups [data-fund-account]{display:grid;grid-template-columns:28px minmax(0,1fr) fit-content(48%);gap:9px;min-height:60px;padding:10px 8px}
+#fundAccountGroups .fund-account-logo{display:grid;place-items:center;width:28px;height:28px;min-width:28px;overflow:hidden;align-self:center}
+#fundAccountGroups .fund-account-logo .bank-logo{width:28px;height:28px;border-radius:7px}
+#fundAccountGroups .fund-account-logo svg{width:24px;height:24px}
+#fundAccountGroups .fund-account-name{min-width:0;overflow-wrap:anywhere;line-height:1.6}
+#fundAccountGroups .fund-account-amount{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+#fundAccountGroups .fund-account-amount small{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){#fundAccountGroups details{min-width:240px;max-width:280px}#fundAccountGroups [data-fund-account]{min-height:56px}}

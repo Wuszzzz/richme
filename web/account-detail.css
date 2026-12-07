@@ -26,3 +26,24 @@
 .wealth-account-panel>.file-info{margin:16px 0 0;line-height:1.8}
 @media(max-width:760px){.account-context-header{gap:0;padding:0;margin:0}.account-context-header :is(.account-quick-actions,.fund-context-actions){padding:10px 12px}.account-context-header .account-ledger-header{padding:16px}.account-context-header .account-ledger-value{min-width:0;padding-left:0}.wealth-account-panel .wealth-summary{gap:14px 10px}.wealth-account-panel .wealth-summary strong{font-size:17px}.wealth-account-panel .wealth-summary>div{padding-right:8px}.wealth-account-panel .wealth-summary small{line-height:1.6}}
 @media(max-width:600px){.account-context-header .account-detail-identity h2{font-size:16px}.account-context-header .account-ledger-header{gap:10px}.account-context-header .account-ledger-value strong{font-size:24px}.account-context-header .account-ledger-value{grid-column:2/-1}.account-detail-meta{gap:4px 7px}.account-detail-meta span+span:before{margin-right:7px}.wealth-account-panel .wealth-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.wealth-account-panel .wealth-summary>div:nth-child(2){border:0}.wealth-account-panel .wealth-summary strong{font-size:19px}}
+/* Fund actions stay in one collapsed control beside the account identity. */
+.fund-main .fund-context-summary{position:relative}
+.fund-context-summary .fund-account-heading{padding-right:126px;min-height:44px;flex-wrap:nowrap}
+.fund-context-summary .fund-account-heading>div{min-width:0}
+.fund-account-actions{margin:0;padding:0;border:0}
+.fund-account-actions>summary{position:absolute;right:22px;top:22px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-size:12px;line-height:20px;cursor:pointer;list-style:none}
+.fund-account-actions>summary::-webkit-details-marker{display:none}
+.fund-account-actions>summary>span:last-child{transition:transform .15s;color:var(--muted)}
+.fund-account-actions[open]>summary>span:last-child{transform:rotate(180deg)}
+.fund-account-actions>summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.fund-actions-panel{display:grid;gap:20px;max-height:min(440px,52dvh);overflow:auto;overscroll-behavior:contain;margin-top:20px;padding:18px 2px 2px;border-top:1px solid var(--line)}
+.fund-action-group h3{font-size:11px;line-height:18px;letter-spacing:.02em;color:var(--muted);font-weight:500;margin:0 0 9px}
+.fund-action-group>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fund-action-group button{min-height:44px;padding:10px 12px;font-size:12px;line-height:20px;white-space:normal;text-align:left;overflow-wrap:anywhere;background:var(--surface);border-color:var(--line)}
+.fund-action-group button:hover{background:var(--canvas)}
+.fund-action-flags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 20px;padding-top:4px}
+.fund-action-flags .fund-check{margin:0;min-height:32px;font-size:12px;line-height:20px}
+.fund-action-danger{border-top:1px solid var(--line);padding-top:12px}
+.fund-action-danger button{font-size:12px;min-height:44px;background:transparent;border-color:transparent;padding:9px 0}
+@media(max-width:1200px){.fund-account-actions>summary{right:18px;top:18px}.fund-action-group>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.fund-context-summary .fund-account-heading{padding-right:104px;align-items:flex-start;gap:10px}.fund-context-summary .fund-account-heading h2{font-size:16px;line-height:24px}.fund-context-summary .fund-account-heading small{font-size:11px;line-height:18px;display:block}.fund-context-summary .fund-account-heading .account-mark{width:34px;height:34px}.fund-context-summary .account-mark .bank-logo{width:34px;height:34px}.fund-account-actions>summary{right:14px;top:14px;gap:6px;padding-inline:10px;font-size:11px}.fund-actions-panel{margin-top:16px;padding-top:14px;gap:16px;max-height:50dvh}.fund-action-group button{font-size:11px;padding:9px 10px}}

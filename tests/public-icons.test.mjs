@@ -34,3 +34,13 @@ test('the account picker resolves legacy icon IDs to public SVGs and keeps its t
  state.refs.Account[0].AccountIcon='unknown-private-icon';
  assert.equal(context.accountIconURL('account'),catalog.type_icons['2']);
 });
+
+test('valuation rows reuse selected artwork and unnamed defaults infer exact institutions conservatively',async()=>{
+ const state={refs:{Account:[{AccountID:'custom',AccountTypeID:8,AccountName:'中山证券',AccountIcon:catalog.icons[0].id}]}};
+ const scope=vm.createContext({state,fetch:async()=>({ok:true,json:async()=>structuredClone(catalog)})});vm.runInContext(readFileSync(new URL('../web/bank-icons.js',import.meta.url),'utf8'),scope);await scope.loadAccountIconLibrary();
+ assert.equal(scope.accountIconURL({AccountID:'custom',AccountTypeID:8}),catalog.icons[0].url);
+ const broker=catalog.icons.find(i=>i.name==='中山证券');assert.equal(scope.accountIconURL({AccountTypeID:8,AccountName:'中山证券'}),broker.url);assert.equal(scope.accountIconURL({AccountTypeID:10,AccountName:'中山证券'}),broker.url);
+ const bank=catalog.icons.find(i=>i.name==='招商银行');assert.equal(scope.accountIconURL({AccountTypeID:2,AccountName:'自己的工资卡',BankName:'招商银行'}),bank.url);
+ assert.equal(scope.accountIconURL({AccountTypeID:8,AccountName:'中山证券',AccountIcon:'unknown-private-icon'}),catalog.type_icons['8']);assert.equal(scope.accountIconURL({AccountTypeID:8,AccountName:'中山证券客户专用'}),catalog.type_icons['8']);
+ assert.equal(scope.accountIconURL({AccountTypeID:8,AccountName:'招商银行'}),catalog.type_icons['8']);
+});

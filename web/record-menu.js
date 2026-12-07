@@ -31,6 +31,7 @@ let recordingPopup=null;
 function closeRecordMenu(restore=true){if(!recordingPopup)return;const {root,origin,onOutside,onResize}=recordingPopup;document.removeEventListener('pointerdown',onOutside,true);window.removeEventListener('resize',onResize);root.remove();origin?.setAttribute('aria-expanded','false');recordingPopup=null;if(restore)origin?.focus()}
 async function openRecordMenu(options={}){
  if(!writable()||!state.book)return;
+ if(typeof quickRecordingMobile==='function'&&quickRecordingMobile())return openQuickRecording(options);
  if(recordingPopup){closeRecordMenu();return}
  if($('#modal').open){if(!await allowModalNavigation())return;state.recordCloseGuard=null;$('#modal').close()}
  const origin=options.origin||document.activeElement?.closest('#recordToolbar,#record,#accountMoreOperations')||$('#recordToolbar'),root=document.createElement('div');root.id='recordDropdown';root.className='record-popup-root';root.setAttribute('popover','manual');document.body.append(root);

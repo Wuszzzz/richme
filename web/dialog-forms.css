@@ -122,3 +122,8 @@ html[data-theme=dark] .subscription-auto input:checked{background:#3776d7}
  #modal.compact-dialog .modal-buttons{margin-inline:-20px;padding-inline:20px}
 }
 @media(prefers-reduced-motion:reduce){#modal.subscription-dialog .subscription-auto input,#modal.subscription-dialog .subscription-auto input::before{transition:none}}
+/* Enhanced category selects must not consume the icon search field's width. */
+.account-icon-editor .icon-picker-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,180px);align-items:center;gap:10px;margin:14px 0 12px}
+.account-icon-editor .icon-picker-toolbar>:is(input,select,.dialog-select-button){width:100%;min-width:0;max-width:100%;height:44px;min-height:44px;margin:0;padding:10px 12px;font-size:13px;line-height:22px;box-sizing:border-box}
+.account-icon-editor .icon-picker-toolbar input[type=search]{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+@media(max-width:540px){.account-icon-editor .icon-picker-toolbar{grid-template-columns:minmax(0,1fr);gap:8px}.account-icon-editor .icon-picker-toolbar>:is(input,select,.dialog-select-button){font-size:12px}}

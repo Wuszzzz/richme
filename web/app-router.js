@@ -3,6 +3,7 @@
 // Only navigation belongs in the URL/history. Form values, passwords and keys do not.
 const appRouter={ready:false,active:null,panel:'',panelTask:null,restoring:0,pending:null,processing:false,processingHash:'',rollback:null,suppressedCloses:0,scrollFrame:0,idleWaiters:[]};
 function appPanelDefinitions(){return {
+ ...Object.fromEntries(['start','more','shortcuts','expense','income','entry'].map(page=>['record-'+page,{module:'*',open:params=>showQuickRecordingPage('record-'+page,params)}])),
  'book-profile':{module:'settings',open:()=>showBookProfile()},
  'templates':{module:'settings',open:()=>showBatchTemplatePicker()},
  'attachments':{module:'settings',open:()=>showAttachmentWorkspace()},
@@ -48,7 +49,7 @@ function parseAppRoute(hash,moduleList=modules){
   else if(parts.length===1)object=parts.shift();else if(parts.length)return null;
   if(!moduleList.some(m=>m[0]===module)||module==='accountDetail'&&!account)return null;
   const params=new URLSearchParams(query);if([...params.keys()].some(k=>k!=='panel')||params.getAll('panel').length>1)return null;
-  const panel=params.get('panel')||'',definition=panel&&appPanelDefinitions()[panel];if(panel&&(!definition||definition.module!==module))return null;
+  const panel=params.get('panel')||'',definition=panel&&appPanelDefinitions()[panel];if(panel&&(!definition||definition.module!=='*'&&definition.module!==module))return null;
   return {book,module,object,account,panel};
  }catch{return null}
 }
@@ -95,7 +96,7 @@ function appRouteRemember(){
 function appRouteWrite(route,replace=false,source=null){
  if(!state.user)return;
  const hash=appRouteHash(route),previous=appRouter.active,same=previous?.hash===hash;
- const entry={version:1,user:state.user.id,index:source?.index??(replace||same?previous?.index||0:(previous?.index||0)+1),hash,route,view:appRouteSnapshot(),scroll:source?.scroll||appRouteScrollPosition(),panelBack:!!route.panel&&(source?.panelBack??(!replace&&previous?.hash===appRouteHash({...route,panel:''})))};
+ const entry={version:1,user:state.user.id,index:source?.index??(replace||same?previous?.index||0:(previous?.index||0)+1),hash,route,view:appRouteSnapshot(),scroll:source?.scroll||appRouteScrollPosition(),recordBack:source?.recordBack??(!!route.panel?.startsWith('record-')&&!!previous?.route.panel?.startsWith('record-')&&appRouteHash({...route,panel:''})===appRouteHash({...previous.route,panel:''})),panelBack:!!route.panel&&(source?.panelBack??(!replace&&previous?.hash===appRouteHash({...route,panel:''})))};
  history[replace||same?'replaceState':'pushState']({...history.state,richmeRoute:entry},'',hash);appRouter.active=entry;
 }
 function appRouteScroll(position={x:0,y:0}){
@@ -159,13 +160,13 @@ async function appRouteWaitForIdle(){
 function appRouteNotifyIdle(){if(!appRouter.processing&&!appRouter.restoring)appRouter.idleWaiters.splice(0).forEach(resolve=>resolve())}
 async function navigateAppPanel(key,options={}){
  const definition=appPanelDefinitions()[key];if(!definition)return false;
- const changed=definition.module!==state.module;
+ const changed=definition.module!=='*'&&definition.module!==state.module;
  if(changed&&!await modernNavigate(definition.module))return false;
  await openAppPanel(key,{...options,replace:changed||!!options.replace});return true;
 }
 async function openAppPanel(key,{replace=false,restoring=false,params}={}){
  if(!restoring&&appRouter.ready&&!await appRouteWaitForIdle())return;
- const definition=appPanelDefinitions()[key];if(!definition||definition.module!==state.module)return;
+ const definition=appPanelDefinitions()[key];if(!definition||definition.module!=='*'&&definition.module!==state.module)return;
  if(!restoring&&!await appRouteCanLeave())return;
  const originalHash=location.hash,context=bookReadContext();appRouter.panel=key;
  const task=Promise.resolve().then(()=>definition.open(params));appRouter.panelTask=task;

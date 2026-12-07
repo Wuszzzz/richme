@@ -56,6 +56,7 @@ go run ./cmd/ledger
 - [结构与兼容性](docs/architecture.md)
 - [页面路由与返回](docs/navigation.md)
 - [从小贝养基导入基金持仓](docs/xiaobei-import.md)
+- [证券市场目录与选择](docs/security-directory.md)
 - [剩余计划收支](docs/planned-assets.md)
 - [完成度与后续验收](docs/development-status.md)
 

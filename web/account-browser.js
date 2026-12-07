@@ -1,6 +1,7 @@
 'use strict';
 async function renderAccountStart(){
- const account=initialLedgerAccount(state.refs.Account||[],{...viewPreferences(),openLedger:true});
+ const accounts=state.refs.Account||[],selected=accountBrowserView().selected;
+ const account=accounts.find(row=>row.AccountID===selected&&!row.isDeleted&&Number(row.AccountTypeID)>0)||initialLedgerAccount(accounts,{...viewPreferences(),openLedger:true});
  if(account){await openAccountLedger(account.AccountID,{internal:true});return}
  const request=viewReadContext('accountStart'),data=await modernData();if(!data||!request.current())return;
  $('#page').innerHTML='<div class="fund-workspace">'+accountBrowserHTML()+'<div class="fund-main"><section class="card account-start-empty"><h2>选择一个账户，查看明细</h2><p>从左侧选择账户，查看余额、持仓和流水；隐藏或已停用的账户也可以在列表中查找。</p>'+(writable()?'<button type="button" id="accountStartAdd" class="primary">＋ 添加账户</button>':'')+'</section></div></div>';
@@ -9,8 +10,9 @@ async function renderAccountStart(){
 }
 const financialAccountTypeIDs=[8,9,10,14,15,20,24,66];
 function isFinancialAccount(account){return financialAccountTypeIDs.includes(Number(account.AccountTypeID))}
+function accountBrowserContext(){return JSON.stringify([state.user?.id||'',state.book?.id||''])}
 function accountBrowserView(){
- state.accountBrowserViews||={};const key=JSON.stringify([state.user?.id||'',state.book?.id||'']);
+ state.accountBrowserViews||={};const key=accountBrowserContext();
  return state.accountBrowserViews[key]||={search:'',showHidden:false,collapsed:{}};
 }
 function accountDisplayGroups(accounts,types=state.refs.AccountType||[]){
@@ -59,19 +61,38 @@ function assetOverviewCards(data){
  const values=assetOverviewValues(data);
  return '<div class="modern-assets-summary">'+[['净资产','net','knownNet'],['总资产','assets','knownAssets'],['总负债','liabilities','knownLiabilities']].map(([label,key,known])=>'<section class="card"><small>'+label+'</small><strong class="private-amount">'+(values.complete?yen(values[key]):'待估值')+'</strong>'+(!values.complete&&values[known]!=null?'<small class="asset-known">已确认 <b class="private-amount">'+yen(values[known])+'</b></small>':'')+'</section>').join('')+'</div>'+(!values.complete?'<p class="asset-valuation-note" role="status">'+(values.missing?values.missing+' 个计入资产的账户':'部分账户')+'待估值，总资产、总负债和净资产暂不汇总。可进入对应账户补充净值、行情或汇率。</p>':'');
 }
+function accountBrowserLayout(){return typeof window!=='undefined'&&window.innerWidth<=900?'compact':'desktop'}
+function captureAccountBrowserScroll(){
+ const panel=$('.fund-account-browser'),groups=$('#fundAccountGroups');
+ if(!panel?.isConnected||panel.dataset?.browserContext!==accountBrowserContext())return;
+ const view=accountBrowserView();view.scroll||={};view.scroll[accountBrowserLayout()]={top:panel.scrollTop||0,left:panel.scrollLeft||0,groupsTop:groups?.scrollTop||0,groupsLeft:groups?.scrollLeft||0};
+}
+function restoreAccountBrowserScroll(current){
+ const panel=$('.fund-account-browser'),groups=$('#fundAccountGroups');if(!panel?.isConnected)return;
+ const saved=accountBrowserView().scroll?.[accountBrowserLayout()];
+ if(saved){panel.scrollTop=saved.top;panel.scrollLeft=saved.left;if(groups){groups.scrollTop=saved.groupsTop;groups.scrollLeft=saved.groupsLeft}return}
+ const selected=[...(groups?.querySelectorAll('[data-fund-account]')||[])].find(el=>el.dataset.fundAccount===current);
+ if(!selected)return;
+ // Reveal the selected row inside the list without moving the whole page.
+ const row=selected.getBoundingClientRect(),bounds=panel.getBoundingClientRect();
+ if(row.bottom>bounds.bottom)panel.scrollTop+=row.bottom-bounds.bottom+12;
+ else if(row.top<bounds.top)panel.scrollTop-=bounds.top-row.top+12;
+ if(groups&&accountBrowserLayout()==='compact'){const box=groups.getBoundingClientRect();if(row.right>box.right)groups.scrollLeft+=row.right-box.right;else if(row.left<box.left)groups.scrollLeft-=box.left-row.left}
+}
 function accountBrowserHTML(){
- const view=accountBrowserView();
- return '<section class="card fund-account-browser"><div class="fund-browser-head"><h2>账户</h2>'+(writable()?'<button type="button" id="fundAddAccount" aria-label="添加账户">＋</button>':'')+'</div><input type="search" id="fundAccountSearch" aria-label="搜索账户" placeholder="搜索账户" value="'+esc(view.search)+'"><label class="fund-check"><input type="checkbox" id="fundShowHidden" '+(view.showHidden?'checked':'')+'> 显示隐藏账户</label><div id="fundAccountGroups"></div><button type="button" id="fundAllAccounts" class="fund-all-accounts">全部账户与资产 ›</button></section>';
+ captureAccountBrowserScroll();const view=accountBrowserView();
+ return '<section class="card fund-account-browser" data-browser-context="'+esc(accountBrowserContext())+'"><div class="fund-browser-head"><h2>账户</h2>'+(writable()?'<button type="button" id="fundAddAccount" aria-label="添加账户">＋</button>':'')+'</div><input type="search" id="fundAccountSearch" aria-label="搜索账户" placeholder="搜索账户" value="'+esc(view.search)+'"><label class="fund-check"><input type="checkbox" id="fundShowHidden" '+(view.showHidden?'checked':'')+'> 显示隐藏账户</label><div id="fundAccountGroups"></div><button type="button" id="fundAllAccounts" class="fund-all-accounts">全部账户与资产 ›</button></section>';
 }
 function renderAccountBrowserGroups(accounts,current){
  const view=accountBrowserView(),query=view.search.normalize('NFKC').toLowerCase().trim(),refs=new Map((state.refs.Account||[]).map(a=>[a.AccountID,a]));
  const rows=accounts.filter(a=>(view.showHidden||!a.isHide||a.AccountID===current)&&(!query||(a.AccountName+' '+(refs.get(a.AccountID)?.AccountNamePY||'')).normalize('NFKC').toLowerCase().includes(query)));
- $('#fundAccountGroups').innerHTML=accountDisplayGroups(rows).map(group=>'<details data-fund-group="'+esc(group.key)+'" '+(view.collapsed[group.key]&&!query?'':'open')+'><summary>'+esc(group.name)+'<small title="'+group.accounts.length+' 个账户">'+accountGroupAmount(group.accounts)+'</small></summary>'+group.accounts.map(a=>'<button type="button" data-fund-account="'+esc(a.AccountID)+'" class="'+(a.AccountID===current?'active':'')+'" '+(a.AccountID===current?'aria-current="page"':'')+'><span>'+esc(a.AccountName)+(a.isHide?'<small>已隐藏</small>':'')+'</span><span>'+(a.ValuationIncomplete?'待估值':money(a.Balance))+'<small>'+esc(a.Currency)+'</small></span></button>').join('')+'</details>').join('')||'<p class="muted">未找到匹配账户</p>';
- document.querySelectorAll('[data-fund-account]').forEach(b=>b.onclick=()=>openAccountLedger(b.dataset.fundAccount).catch(notice));
+ $('#fundAccountGroups').innerHTML=accountDisplayGroups(rows).map(group=>'<details data-fund-group="'+esc(group.key)+'" '+(view.collapsed[group.key]&&!query?'':'open')+'><summary>'+esc(group.name)+'<small title="'+group.accounts.length+' 个账户">'+accountGroupAmount(group.accounts)+'</small></summary>'+group.accounts.map(a=>'<button type="button" data-fund-account="'+esc(a.AccountID)+'" class="'+(a.AccountID===current?'active':'')+'" '+(a.AccountID===current?'aria-current="page"':'')+'><span class="fund-account-logo" aria-hidden="true">'+accountLogo(refs.get(a.AccountID)||a)+'</span><span class="fund-account-name">'+esc(a.AccountName)+(a.isHide?'<small>已隐藏</small>':'')+'</span><span class="fund-account-amount">'+(a.ValuationIncomplete?'待估值':money(a.Balance))+'<small>'+esc(a.Currency)+'</small></span></button>').join('')+'</details>').join('')||'<p class="muted">未找到匹配账户</p>';
+ document.querySelectorAll('[data-fund-account]').forEach(b=>b.onclick=()=>{captureAccountBrowserScroll();return openAccountLedger(b.dataset.fundAccount).catch(notice)});
  document.querySelectorAll('[data-fund-group]').forEach(d=>d.ontoggle=()=>view.collapsed[d.dataset.fundGroup]=!d.open);
 }
 function bindAccountBrowser(accounts,current){
- const view=accountBrowserView();renderAccountBrowserGroups(accounts,current);
+ const view=accountBrowserView();if(current)view.selected=current;renderAccountBrowserGroups(accounts,current);
+ restoreAccountBrowserScroll(current);const panel=$('.fund-account-browser'),groups=$('#fundAccountGroups');if(panel)panel.onscroll=captureAccountBrowserScroll;if(groups)groups.onscroll=captureAccountBrowserScroll;
  if($('#fundAddAccount'))$('#fundAddAccount').onclick=showAccountTypePicker;
  $('#fundAllAccounts').onclick=()=>modernNavigate('accounts','management');
  $('#fundAccountSearch').oninput=e=>{view.search=e.target.value;renderAccountBrowserGroups(accounts,current)};

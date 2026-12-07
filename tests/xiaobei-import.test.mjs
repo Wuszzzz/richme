@@ -66,3 +66,29 @@ test('a connection changed in another page invalidates old source data and reloa
  const f=fixture({persistent:true});f.session.connection={id:'old',revision:1,connected:true};f.session.snapshot=structuredClone(snapshot);f.session.choose('A');
  f.setRespond(async action=>action==='connection'?{connection:{id:'renewed',revision:2,connected:true,source_account_id:'B'}}:{error:'stale',status:409});await assert.rejects(f.session.load(),/其他页面变更/);assert.equal(f.session.snapshot,null);assert.equal(f.session.source,'B');assert.equal(f.session.connection.id,'renewed');assert.equal(f.session.selected.size,0);
 });
+test('selection totals use only selected funds and preserve decimal money precision',()=>{
+ const f=fixture(),rows=[{index:0,code:'000001',name:'基金一',quantity:'1',cost:'0.10',amount:'0.20'},{index:1,code:'000002',name:'基金二',quantity:'2',cost:'-0.20',amount:'0.10',estimated:true},{index:2,code:'000003',name:'未选',quantity:'',cost:'',amount:''}];
+ const summary=f.scope.xiaobeiSelectionSummary(rows,new Set([0,1]));assert.equal(summary.count,2);assert.equal(summary.cost,'-0.10');assert.equal(summary.value,'0.30');assert.equal(summary.estimated,1);assert.equal(summary.issues,1);
+});
+test('incomplete or overprecise costs remain unresolved in the summary instead of being treated as zero',()=>{
+ const f=fixture(),rows=[{index:0,quantity:'1',cost:'10.00',amount:'12'},{index:1,quantity:'2',cost:'',amount:''}];
+ let summary=f.scope.xiaobeiSelectionSummary(rows,new Set([0,1]));assert.equal(summary.cost,null);assert.equal(summary.value,null);assert.equal(summary.issues,1);
+ rows[1].cost='1.001';rows[1].amount='3';summary=f.scope.xiaobeiSelectionSummary(rows,new Set([0,1]));assert.equal(summary.cost,null);assert.equal(summary.value,'15.00');assert.equal(summary.issues,1);
+ rows[1].cost='1.00';assert.equal(f.scope.xiaobeiSelectionSummary(rows,new Set([0,1])).cost,'11.00');
+});
+test('search and review filters retain original row indexes and do not change selection',()=>{
+ const f=fixture(),rows=[{index:7,code:'000001',name:'ABC 基金',quantity:'1',cost:'1.00'},{index:12,code:'000002',name:'稳健基金',quantity:'2',cost:'2.00',warning:'需核对来源'},{index:30,code:'000003',name:'另一只基金',quantity:'3',cost:'3.00'}],selected=new Set([7,30]);
+ assert.equal(f.scope.xiaobeiFilteredRows(rows,'ＡＢＣ',false)[0].index,7);assert.equal(f.scope.xiaobeiFilteredRows(rows,'000002',true)[0].index,12);assert.equal(f.scope.xiaobeiFilteredRows(rows,'',true,new Map([['000003',{error:'账本变更'}]])).length,2);assert.deepEqual([...selected],[7,30]);
+});
+test('correcting an estimated quantity removes its estimate acknowledgment without hiding source warnings',()=>{
+ const f=fixture(),row={index:0,quantity:'10.12345678',cost:'12.00',amount:'15',estimated:true};
+ assert.equal(f.scope.xiaobeiSelectionSummary([row],new Set([0])).estimated,1);row.manualQuantity=true;assert.equal(f.scope.xiaobeiSelectionSummary([row],new Set([0])).estimated,0);assert.equal(f.scope.xiaobeiRowNeedsReview(row),false);row.warning='源成本不一致';assert.equal(f.scope.xiaobeiRowNeedsReview(row),true);
+});
+test('a missing saved source never silently falls back to importing a different account',async()=>{
+ const f=fixture({persistent:true}),connection={id:'saved',connected:true,revision:1,source_account_id:'removed',source_account_name:'旧来源'};
+ f.setRespond(async action=>action==='connection'?{connection}:{accounts:[{id:'new-source',name:'其他来源'}],holdings:[],fetched_at:'2026-01-05T00:00:00Z',connection});await f.session.initialize();assert.equal(f.session.missingSource,true);assert.equal(f.session.source,'');assert.equal(f.session.rows.length,0);assert.equal(f.session.selected.size,0);
+});
+
+test('a temporary connection can finish an unchanged review without requiring remembered authorization',async()=>{
+ const f=fixture();f.setRespond(async action=>action==='login'?{token:'temporary',union_id:'source-user'}:action==='snapshot'?structuredClone(snapshot):action==='preview'?{etag:'a'.repeat(64),valid:true,imported:0,skipped:1,rows:[{code:'000001',action:'unchanged'}]}:{applied:true,imported:0,skipped:1});await f.session.login('13800138000','123456');await f.session.review();const result=await f.session.save();assert.equal(result.imported,0);assert.equal(f.session.committed,true);assert.equal(f.session.connection,null);assert.equal(f.storage.size,0);
+});
