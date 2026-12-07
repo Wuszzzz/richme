@@ -7,8 +7,9 @@ const source=name=>readFileSync(new URL('../web/'+name,import.meta.url),'utf8');
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}}
 function app(){
  const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',value:'',classList:{toggle(){},remove(){},add(){},contains(){return false}},setAttribute(){},removeAttribute(){},addEventListener(){}});return elements.get(id)};
- const context=vm.createContext({URL,URLSearchParams,TextEncoder,Date,console,sessionStorage:{getItem(){return null}},document:{querySelector:element,querySelectorAll(){return []}},initializeRecordingToolbar(){},initializeOffline(){},closeRecordMenu(){},initializeReminders(){},offlineAPI(){throw Error('unexpected request')}});
- for(const file of ['data-loading.js','recording-preferences.js','modern.js','workflows.js','book-setup.js','book-switcher.js','workspace.js'])vm.runInContext(file==='workspace.js'?source(file).replace('\ninit();',''):source(file),context);
+ const store=entries=>{const values=new Map(entries);return {getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)}};
+ const context=vm.createContext({URL,URLSearchParams,TextEncoder,Date,console,sessionStorage:store([['ledger_token','synthetic']]),localStorage:store(),document:{querySelector:element,querySelectorAll(){return []}},initializeRecordingToolbar(){},initializeOffline(){},closeRecordMenu(){},initializeReminders(){},offlineAPI(){throw Error('unexpected request')}});
+ for(const file of ['login-session.js','data-loading.js','recording-preferences.js','modern.js','workflows.js','book-setup.js','book-switcher.js','workspace.js'])vm.runInContext(file==='workspace.js'?source(file).replace('\ninit();',''):source(file),context);
  vm.runInContext("state={token:'synthetic',book:{id:'A',engine:'pixiu',role:'owner'},user:{username:'qa'},module:'overview',object:'',start:'2026-01-01',end:'2026-01-31',refs:{},objects:[],bookEpoch:1,renderRevision:1}",context);
  return {context,run:code=>vm.runInContext(code,context),element,request(fn){context.offlineAPI=fn}};
 }
@@ -25,8 +26,14 @@ for(const failure of [false,true])test('an earlier initialization cannot clear o
 
 test('an expired current login clears the former user before showing login',async()=>{
  const a=app(),removed=[],shown=[];a.context.sessionStorage.removeItem=key=>removed.push(key);a.context.applyAppearance=()=>{};a.context.updateSyncBadge=async()=>{};a.context.configureLogin=()=>shown.push('login');
- a.request(path=>{if(path==='/status')return {initialized:true};if(path==='/me')throw Error('session-expired');throw Error(path)});
- await a.run('init()');assert.equal(a.run('state.token'),'');assert.equal(a.run('state.user'),null);assert.deepEqual(removed,['ledger_token']);assert.deepEqual(shown,['login']);assert.equal(a.run('state.initializing'),false);
+ a.request(path=>{if(path==='/status')return {initialized:true};if(path==='/me')throw Object.assign(Error('session-expired'),{status:401});throw Error(path)});
+ await a.run('init()');assert.equal(a.run('state.token'),'');assert.equal(a.run('state.user'),null);assert.deepEqual(removed,['ledger_token','ledger_uid']);assert.deepEqual(shown,['login']);assert.equal(a.run('state.initializing'),false);assert.equal(a.context.savedLoginSession(),null);
+});
+
+test('a temporary login verification failure preserves the saved session for retry',async()=>{
+ const a=app();a.run('state.user=null');a.context.updateSyncBadge=async()=>{};
+ a.request(path=>{if(path==='/status')return {initialized:true};throw Object.assign(Error('temporary server error'),{status:503})});
+ await a.run('init()');assert.equal(a.run('state.token'),'synthetic');assert.equal(a.context.savedLoginSession().token,'synthetic');assert.match(a.element('#loginError').textContent,/temporary server error/);assert.equal(a.run('state.authReady'),false);
 });
 
 function logoutFixture(){

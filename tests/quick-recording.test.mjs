@@ -18,6 +18,14 @@ test('default category choices are visible leaves of one direction, including de
  const rows=[row('root',''),row('child','root'),row('leaf','child'),row('hidden','root',{isHide:1}),row('removed','',{isDeleted:1}),row('income','',{SubjectType:1}),row('system','',{isSystem:1}),row('orphan','missing')];
  assert.deepEqual(Array.from(ctx.quickRecordingCategories('expense',rows),row=>row.SubjectID),['leaf','orphan','system']);assert.deepEqual(Array.from(ctx.quickRecordingCategories('income',rows),row=>row.SubjectID),['income']);
 });
+test('mobile income and expense leaves follow saved usage across reopening and remain scoped to the account and book',()=>{
+ const {ctx,state,data}=fixture(),row=(id,type,order,extra={})=>({SubjectID:id,SubjectName:id,SubjectType:type,SortID:order,...extra});
+ state.refs.Subject=[row('parent',2,0),row('food',2,1,{SubjectFID:'parent'}),row('travel',2,2),row('shop',2,3),row('hidden',2,0,{isHide:1}),row('removed',2,0,{isDeleted:1}),row('salary',1,1),row('bonus',1,2)];
+ data.set('richme-recording:U:B',JSON.stringify({common:false,usage:{food:1,travel:5,shop:5,bonus:4,hidden:100,removed:100,parent:100}}));
+ assert.deepEqual(Array.from(ctx.quickRecordingCategories('expense'),r=>r.SubjectID),['travel','shop','food']);assert.deepEqual(Array.from(ctx.quickRecordingCategories('income'),r=>r.SubjectID),['bonus','salary']);
+ ctx.rememberRecordedCategory({kind:'expense',category_id:'food',account_id:'cash'});assert.equal(ctx.recordingPreferenceState().usage.food,2);assert.deepEqual(Array.from(ctx.quickRecordingCategories('expense'),r=>r.SubjectID),['travel','shop','food']);
+ state.book.id='other';assert.deepEqual(Array.from(ctx.quickRecordingCategories('expense'),r=>r.SubjectID),['food','travel','shop']);state.book.id='B';state.user.id='another';assert.deepEqual(Array.from(ctx.quickRecordingCategories('income'),r=>r.SubjectID),['salary','bonus']);
+});
 test('emoji choices update the stored field and enable flag, including disabling and custom input',()=>{
  const {ctx}=fixture(),input={value:'💸',addEventListener(type,fn){this.listener=fn},dispatchEvent(){this.listener()}},enabled={checked:true,addEventListener(type,fn){this.listener=fn}},button={dataset:{subjectEmoji:'🍜'},setAttribute(key,value){this[key]=value}};
  const form={elements:{symbol:input,use_symbol:enabled},querySelectorAll:()=>[button]};ctx.Event=class{};ctx.bindSubjectEmojiPicker(form);button.onclick();assert.equal(input.value,'🍜');assert.equal(enabled.checked,true);assert.equal(button['aria-pressed'],'true');input.value='';input.listener();assert.equal(enabled.checked,false);assert.equal(button['aria-pressed'],'false');

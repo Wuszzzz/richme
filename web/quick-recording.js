@@ -35,8 +35,8 @@ function quickRecordingGroupTree(items){
  return [...groups.values()].sort((a,b)=>(order.includes(a.name)?order.indexOf(a.name):99)-(order.includes(b.name)?order.indexOf(b.name):99));
 }
 function quickRecordingCategories(kind,rows=state.refs.Subject||[]){
- const type=kind==='income'?1:2,parents=new Set(rows.filter(row=>!row.isDeleted).map(row=>row.SubjectFID));
- return rows.filter(row=>!row.isDeleted&&!row.isHide&&Number(row.SubjectType)===type&&!parents.has(row.SubjectID)).sort(categoryCompare);
+ const type=kind==='income'?1:2,parents=new Set(rows.filter(row=>!row.isDeleted).map(row=>row.SubjectFID)),scores=recordingCategoryScores();
+ return rows.filter(row=>!row.isDeleted&&!row.isHide&&Number(row.SubjectType)===type&&!parents.has(row.SubjectID)).sort((a,b)=>(scores.get(b.SubjectID)||0)-(scores.get(a.SubjectID)||0)||categoryCompare(a,b));
 }
 function quickRecordingScope(){return state.user?.id+':'+state.book?.id}
 function bindQuickRecordingBackdrop(modal){

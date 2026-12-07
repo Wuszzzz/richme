@@ -15,7 +15,7 @@ modules.push(['legacyPlanData','','原计划明细',['PlanRemind','PlanTransDail
 modules.push(['users','','用户管理',[]],['contracts','','还款合同',[]]);
 const accountSections=['accounts','funds','investments','debts','insurance','items'];
 function icon(name){const paths={overview:'<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M8 9h8M8 12h8M8 15h8M10 8v8M14 8v8"/>',accounts:'<rect x="4" y="7" width="16" height="12" rx="2"/><path d="M4 10h16M7 14h4"/>',categories:'<path d="m12 4 8 8-8 8-8-8V4z"/><circle cx="8" cy="8" r="1"/>',reports:'<path d="M5 5v14h14M8 14l4-5 3 3 4-6"/>',budgets:'<path d="M7 20V5m0 0c4-3 7 3 12 0v9c-5 3-8-3-12 0"/>',plans:'<path d="M4 12h5l2-7 4 14 2-7h3"/>',subscriptions:'<rect x="7" y="4" width="11" height="16" rx="2"/><path d="M4 7v10m6-9h5m-5 4h5m-5 4h3"/>',savings:'<path d="m6 20 6-16 6 16-6-4z"/>',wishes:'<path d="M12 19S3 14 3 8a5 5 0 0 1 9-2 5 5 0 0 1 9 2c0 6-9 11-9 11"/>',aa:'<path d="M12 3a9 9 0 1 0 0 18zm0 0a9 9 0 0 1 0 18"/>',settings:'<path d="m9 4 1-2h4l1 2 3 2 2 1v4l-2 1-2 3-1 2h-4l-1-2-3-2-2-1V7l2-1z"/><circle cx="12" cy="10" r="3"/>',sidebar:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',book:'<path d="M3 6h5v14H3zM11 3h5v17h-5zm7 2 3-1 4 15-3 1z"/>',cloud:'<path d="M7 18a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1-1 9z"/>',search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',record:'<circle cx="12" cy="12" r="10"/><path d="m8 18 4-13 4 13-4-4z"/>',left:'<path d="m15 4-8 8 8 8"/>',right:'<path d="m9 4 8 8-8 8"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M7 2v5m10-5v5M7 13h2m3 0h2m3 0h1M7 17h2m3 0h2"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12"/><circle cx="12" cy="12" r="3"/>',more:'<circle cx="12" cy="12" r="9"/><path d="M7 12h1m4 0h1m4 0h1"/>'};return '<svg viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.accounts)+'</svg>'}
-let state={token:sessionStorage.getItem('ledger_token')||'',user:null,books:[],book:null,objects:[],module:'overview',object:'',offset:0,search:'',limit:50,refs:{},rows:[],columns:[],start:'',end:''};
+let state={token:restoreLoginSession(),user:null,books:[],book:null,objects:[],module:'overview',object:'',offset:0,search:'',limit:50,refs:{},rows:[],columns:[],start:'',end:''};
 function dateString(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}function today(){return dateString(new Date())}function period(){const d=new Date();return [dateString(new Date(d.getFullYear(),d.getMonth(),1)),dateString(new Date(d.getFullYear(),d.getMonth()+1,0))]}[state.start,state.end]=period();
 function money(v,c=''){return v==null?'—':`${c?esc(c)+' ':''}${formatDisplayNumber(v,2,2)}`}function num(v){return v==null?'—':formatDisplayNumber(v)}function show(id,yes){$(id).classList.toggle('hidden',!yes)}function notice(e){if(e instanceof SupersededReadError)return;$('#notice').textContent=e?.message||e||''}
 async function api(path,method='GET',body){
@@ -32,7 +32,7 @@ async function init(){
  try{
   const status=await api('/status');if(!current())return;
   state.setup=!status.initialized;state.storageInfo=status.storage;
-  if(state.token){try{const user=await api('/me');if(!current())return;state.user=user}catch{if(!current())return;state.token='';token='';state.user=null;sessionStorage.removeItem('ledger_token')}}
+  if(state.token){try{const user=await api('/me');if(!current())return;state.user=user;saveLoginSession(token,user.id)}catch(error){if(!current())return;if(![401,403].includes(error.status))throw error;clearLoginSession(token);state.token='';token='';state.user=null}}
   if(!current())return;
   if(!state.user){applyAppearance();show('#syncQueue',false);show('#login',true);show('#shell',false);configureLogin();return}
   await rememberOfflineUser(state.user);if(!current())return;
@@ -101,7 +101,7 @@ $('#loginForm').onsubmit=async e=>{
     }
     const v=await api('/login','POST',d);
     state.token=v.token;
-    sessionStorage.setItem('ledger_token',state.token);
+    saveLoginSession(state.token,v.user?.id);
     e.target.reset();
     setPasswordVisible(false);
     show('#loginCapsLock',false);
@@ -121,7 +121,7 @@ $('#logout').onclick=async()=>{
   await disableDevicePushOnLogout();if(!current())return;
   await clearReadCache();if(!current())return;
   try{await api('/logout','POST')}catch{}if(!current())return;
-  sessionStorage.removeItem('ledger_token');state.token='';state.user=null;sessionStorage.removeItem('ledger_uid');if(typeof resetAppRouter==='function')resetAppRouter();document.body.classList.remove('offline-mode');await init();
+  clearLoginSession(token);state.token='';state.user=null;if(typeof resetAppRouter==='function')resetAppRouter();document.body.classList.remove('offline-mode');await init();
  }catch(error){if(current())notice('退出未完成：'+(error.message||'无法清理本机缓存，请稍后重试。'))}
  finally{state.logoutBusy=false}
 };
