@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"local/ledger/internal/pixiucore"
+	"local/ledger/internal/xiaobei"
 	"log"
 	"net/http"
 	"path/filepath"
@@ -72,6 +73,9 @@ type Server struct {
 	fundNAVSource       pixiucore.NAVSource
 	fundMarket          fundMarketCache
 	fundMarketSource    pixiucore.FundMarketSource
+	xiaobeiSource       xiaobei.Source
+	xiaobeiMu           sync.Mutex
+	xiaobeiSMS          map[string]time.Time
 }
 type identity struct {
 	ID, Name string
@@ -97,11 +101,15 @@ func Open(path, web string) (*Server, error) {
 		return nil, e
 	}
 	db.SetMaxOpenConns(1)
-	if _, e = db.Exec(schema + pushSchema + mcpSchema + bookSchema); e != nil {
+	if _, e = db.Exec(schema + pushSchema + mcpSchema + bookSchema + xiaobeiConnectionSchema); e != nil {
 		db.Close()
 		return nil, e
 	}
-	return &Server{DB: db, DBPath: path, WebDir: web, NativeDir: filepath.Join(filepath.Dir(path), "books"), BackupDir: filepath.Join(filepath.Dir(path), "backups"), nativeStores: map[string]*pixiucore.Store{}, startedAt: time.Now(), diskSpace: diskAvailable, MinFreeBytes: 256 << 20, BackupRetainDays: 30, BackupMinKeep: 7}, nil
+	s := &Server{DB: db, DBPath: path, WebDir: web, NativeDir: filepath.Join(filepath.Dir(path), "books"), BackupDir: filepath.Join(filepath.Dir(path), "backups"), nativeStores: map[string]*pixiucore.Store{}, startedAt: time.Now(), diskSpace: diskAvailable, MinFreeBytes: 256 << 20, BackupRetainDays: 30, BackupMinKeep: 7}
+	if e = s.resumeBookDeletions(); e != nil {
+		log.Printf("pending book file cleanup: %v", e)
+	}
+	return s, nil
 }
 func now() string { return time.Now().UTC().Format(time.RFC3339Nano) }
 func id() string {
@@ -166,7 +174,8 @@ func (s *Server) protected(fn func(http.ResponseWriter, *http.Request, *identity
 			return
 		}
 		book := r.PathValue("book")
-		if book != "" && !strings.Contains(r.URL.Path, "/native/") && !strings.Contains(r.URL.Path, "/members") {
+		bookManagement := r.Pattern == "GET /api/books/{book}/deletion-preview" || r.Pattern == "DELETE /api/books/{book}"
+		if book != "" && !bookManagement && !strings.Contains(r.URL.Path, "/native/") && !strings.Contains(r.URL.Path, "/members") {
 			var full int
 			if s.DB.QueryRow("SELECT 1 FROM native_books WHERE book_id=?", book).Scan(&full) == nil {
 				problem(w, 409, "完整账本请使用完整账本接口")
@@ -210,6 +219,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/users/{user}/password", s.protected(s.resetPassword))
 	m.HandleFunc("POST /api/me/password", s.protected(s.changePassword))
 	m.HandleFunc("GET /api/books", s.protected(s.books))
+	m.HandleFunc("GET /api/books/{book}/deletion-preview", s.protected(s.bookDeletionPreview))
+	m.HandleFunc("DELETE /api/books/{book}", s.protected(s.deleteBook))
 	s.registerBudgetRules(m)
 	s.registerClassifiedBudgets(m)
 	s.registerProduct(m)
@@ -259,8 +270,15 @@ func (s *Server) Handler() http.Handler {
 			}()
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/") && !(r.Method == "POST" && r.URL.Path == "/api/server/backups") {
-			s.requestGate.RLock()
-			defer s.requestGate.RUnlock()
+			if isBookDeletionRequest(r) {
+				// Drain API requests, backups and background jobs before closing a
+				// book database. Never upgrade an already-held read lock.
+				s.requestGate.Lock()
+				defer s.requestGate.Unlock()
+			} else {
+				s.requestGate.RLock()
+				defer s.requestGate.RUnlock()
+			}
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")

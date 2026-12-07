@@ -1,0 +1,28 @@
+.account-context-header{gap:0;padding:0;margin:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 5px 22px #23375408}
+.account-context-header .account-ledger-header,.account-context-header .fund-context-summary{border:0;box-shadow:none;background:transparent}
+.account-context-header .account-ledger-header{gap:14px;padding:20px}
+.account-context-header :is(.account-quick-actions,.fund-context-actions){padding:12px 18px;border-top:1px solid var(--line);gap:8px}
+.account-context-header :is(.account-quick-actions,.fund-context-actions) button{background:var(--surface);font-size:12px;min-height:44px}
+.account-context-header :is(.account-quick-actions,.fund-context-actions) button:first-child{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 25%,var(--line));background:color-mix(in srgb,var(--blue) 5%,var(--surface))}
+.account-detail-identity{display:grid;gap:7px;min-width:0}
+.account-context-header .account-detail-identity h2{margin:0;font-size:19px;line-height:1.5}
+.account-detail-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:11px;line-height:1.7;color:var(--muted)}
+.account-detail-meta span+span:before{content:'·';margin-right:10px;color:var(--muted)}
+.account-detail-meta .account-detail-status{padding:2px 7px;border-radius:6px;background:var(--canvas);color:var(--muted)}
+.account-detail-meta .account-detail-status:before{content:none}
+.account-context-header .account-ledger-value{padding-left:16px;min-width:140px}
+.account-context-header .account-ledger-value strong{font-size:27px;font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.account-context-header .account-ledger-value small{margin-bottom:6px}
+.account-context-header #editAccountInfo{min-height:44px;font-size:12px}
+.wealth-account-panel .wealth-summary{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 0 20px;margin:0}
+.wealth-account-panel .wealth-summary>div{padding-right:14px;border-color:var(--line)}
+.wealth-account-panel .wealth-summary strong{font-size:22px;line-height:1.6}
+.wealth-account-panel .fund-toolbar{border-color:var(--line);padding:16px 0 0}
+.wealth-account-panel .fund-toolbar button{min-height:40px;background:var(--surface);font-size:12px}
+.wealth-account-panel .fund-section-head{padding-top:24px;align-items:center}
+.wealth-account-panel .fund-table-scroll{border:1px solid var(--line);border-radius:12px}
+.wealth-account-panel .fund-table-scroll th{background:var(--canvas);border-color:var(--line)}
+.wealth-account-panel .fund-table-scroll td{border-color:var(--line)}
+.wealth-account-panel>.file-info{margin:16px 0 0;line-height:1.8}
+@media(max-width:760px){.account-context-header{gap:0;padding:0;margin:0}.account-context-header :is(.account-quick-actions,.fund-context-actions){padding:10px 12px}.account-context-header .account-ledger-header{padding:16px}.account-context-header .account-ledger-value{min-width:0;padding-left:0}.wealth-account-panel .wealth-summary{gap:14px 10px}.wealth-account-panel .wealth-summary strong{font-size:17px}.wealth-account-panel .wealth-summary>div{padding-right:8px}.wealth-account-panel .wealth-summary small{line-height:1.6}}
+@media(max-width:600px){.account-context-header .account-detail-identity h2{font-size:16px}.account-context-header .account-ledger-header{gap:10px}.account-context-header .account-ledger-value strong{font-size:24px}.account-context-header .account-ledger-value{grid-column:2/-1}.account-detail-meta{gap:4px 7px}.account-detail-meta span+span:before{margin-right:7px}.wealth-account-panel .wealth-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.wealth-account-panel .wealth-summary>div:nth-child(2){border:0}.wealth-account-panel .wealth-summary strong{font-size:19px}}

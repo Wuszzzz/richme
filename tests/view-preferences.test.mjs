@@ -2,9 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-function harness(){const data=new Map(),scope=vm.createContext({state:{user:{id:'U'},book:{id:'B'},refs:{}},localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)}});vm.runInContext(readFileSync(new URL('../web/recording-preferences.js',import.meta.url),'utf8'),scope);return {scope,data}}
+function harness(data=new Map()){const scope=vm.createContext({state:{user:{id:'U'},book:{id:'B'},refs:{}},localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)}});vm.runInContext(readFileSync(new URL('../web/recording-preferences.js',import.meta.url),'utf8'),scope);return {scope,data}}
 test('startup honors explicit book choice, permitted remembered book and safe fallbacks',()=>{
  const {scope:s,data}=harness(),books=[{id:'legacy',engine:'basic'},{id:'A',engine:'pixiu'},{id:'B',engine:'pixiu'}];assert.equal(s.initialBookChoice(books).id,'A');data.set('richme-startup:U',JSON.stringify({openLastBook:true,lastBook:'B'}));assert.equal(s.initialBookChoice(books).id,'B');assert.equal(s.initialBookChoice(books,'A').id,'A');assert.equal(s.initialBookChoice(books.filter(b=>b.id!=='B')).id,'A');assert.equal(s.initialBookChoice([]),null);s.state.user.id='other';assert.equal(s.initialBookChoice(books).id,'A');
+});
+test('the last selected book survives a new page and no longer depends on the old opt-in switch',()=>{
+ const {scope:s,data}=harness(),books=[{id:'A',engine:'pixiu'},{id:'B',engine:'pixiu'}];
+ for(const openLastBook of [undefined,false,true]){
+  data.set('richme-startup:U',JSON.stringify({lastBook:'B',openLastBook}));
+  assert.equal(harness(data).scope.initialBookChoice(books).id,'B');
+ }
+ s.rememberOpenedBook('A');assert.equal(harness(data).scope.initialBookChoice(books).id,'A');
+ s.rememberOpenedBook('B');const next=harness(data).scope;assert.equal(next.initialBookChoice([...books].reverse()).id,'B');assert.equal(next.initialBookChoice(books,'A').id,'A');
+ assert.equal(next.initialBookChoice([{id:'A',engine:'pixiu'}]).id,'A');
+});
+test('last-book memory is isolated by login and tolerates unavailable or malformed local storage',()=>{
+ const {scope:s,data}=harness(),books=[{id:'A',engine:'pixiu'},{id:'B',engine:'pixiu'}];s.rememberOpenedBook('B');
+ s.state.user.id='other';assert.equal(s.initialBookChoice(books).id,'A');s.rememberOpenedBook('A');s.state.user.id='U';assert.equal(s.initialBookChoice(books).id,'B');
+ for(const bad of ['{invalid','[]','null','{"lastBook":1}']){data.set('richme-startup:U',bad);assert.equal(s.initialBookChoice(books).id,'A')}
+ s.localStorage.getItem=()=>{throw Error('denied')};s.localStorage.setItem=()=>{throw Error('denied')};assert.doesNotThrow(()=>s.rememberOpenedBook('B'));assert.equal(s.initialBookChoice(books).id,'A');
 });
 test('last ledger skips hidden, deleted, closed, system and cross-book accounts',()=>{
  const {scope:s}=harness(),rows=[{AccountID:'system',AccountTypeID:0},{AccountID:'deleted',AccountTypeID:1,isDeleted:1},{AccountID:'hidden',AccountTypeID:1,isHide:1},{AccountID:'closed',AccountTypeID:1,isWriteoff:1},{AccountID:'later',AccountName:'乙',AccountTypeID:1,SortID:2},{AccountID:'first',AccountName:'甲',AccountTypeID:1,SortID:1}];assert.equal(s.initialLedgerAccount(rows,{openLedger:true,lastLedger:'later'}).AccountID,'later');assert.equal(s.initialLedgerAccount(rows,{openLedger:true,lastLedger:'hidden'}).AccountID,'first');assert.equal(s.initialLedgerAccount(rows,{openLedger:true,lastLedger:'other-book'}).AccountID,'first');assert.equal(s.initialLedgerAccount(rows,{openLedger:false}),null);assert.equal(s.initialLedgerAccount(rows.slice(0,4),{openLedger:true}),null);

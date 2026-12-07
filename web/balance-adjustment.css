@@ -1,0 +1,26 @@
+#modal.balance-adjustment-dialog{width:min(620px,calc(100vw - 24px))}
+.balance-adjustment-dialog .record-form-heading{margin-bottom:18px}
+.balance-adjustment-dialog .record-direction{background:var(--canvas);color:var(--ink)}
+.balance-adjustment-fields{display:grid;gap:18px;margin-bottom:22px}
+.balance-adjustment-dialog .balance-adjustment-fields label{display:grid;gap:10px;margin:0;min-width:0;color:var(--muted);line-height:1.6}
+.balance-adjustment-dialog .balance-adjustment-fields :is(input:not([type=hidden],[type=radio]),.record-choice,.dialog-select-button){min-height:44px;margin:0;background:var(--surface);color:var(--ink);border-color:var(--line)}
+.balance-adjustment-dialog #balanceAdjustmentDate .record-date{margin:0;gap:14px}
+.balance-adjustment-comparison{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--canvas);align-items:end}
+.balance-adjustment-comparison>div{display:grid;gap:12px;min-width:0}
+.balance-adjustment-comparison span{font-size:12px;color:var(--muted)}
+.balance-adjustment-comparison strong{display:block;font-size:23px;line-height:1.7;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--ink);min-height:50px}
+.balance-adjustment-dialog .balance-adjustment-comparison input[name=amount]{font-size:23px;letter-spacing:0;height:50px}
+.balance-adjustment-hint{margin:0;color:var(--muted);font-size:12px;line-height:1.8;overflow-wrap:anywhere}
+.balance-adjustment-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;padding:16px 18px;background:color-mix(in srgb,var(--blue) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--blue) 18%,var(--line));border-radius:13px;color:var(--ink)}
+.balance-adjustment-result>span{font-size:13px;font-weight:600}
+.balance-adjustment-result strong{font-size:23px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+.balance-adjustment-result p{grid-column:1/-1;font-size:12px;line-height:1.8;margin:0;color:var(--muted)}
+.balance-report-choice{border:0;padding:0;margin:0;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.balance-report-choice legend{font-size:12px;color:var(--muted);padding:0 0 12px}
+.balance-adjustment-dialog .balance-report-choice label{display:flex;flex-direction:row;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer}
+.balance-report-choice label:has(input:checked){border-color:var(--blue);background:color-mix(in srgb,var(--blue) 5%,var(--surface))}
+.balance-report-choice input[type=radio]{width:16px;height:16px;min-height:16px;margin:3px 0 0;flex:none;accent-color:var(--blue)}
+.balance-report-choice span{display:grid;gap:5px;min-width:0}.balance-report-choice b{font-size:13px;color:var(--ink);font-weight:600}.balance-report-choice small{font-size:11px;color:var(--muted);line-height:1.7}
+.balance-adjustment-fields [hidden]{display:none!important}
+.balance-adjustment-dialog button.balance-adjustment-refresh{justify-self:start;min-height:44px;margin:0;padding:8px 12px;font-size:12px;color:var(--blue)}
+@media(max-width:480px){.balance-adjustment-comparison{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px}.balance-adjustment-comparison>div{gap:6px}.balance-adjustment-comparison strong{min-height:0;font-size:21px}.balance-report-choice{grid-template-columns:minmax(0,1fr)}.balance-adjustment-result{grid-template-columns:minmax(0,1fr)}.balance-adjustment-result strong{font-size:21px}.balance-adjustment-fields{gap:16px}}

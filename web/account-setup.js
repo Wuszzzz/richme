@@ -3,7 +3,7 @@
 const simpleAccountTypes = new Set([1, 2, 3, 21]);
 
 const accountTypeFamilies=[
- {key:'common',title:'常用',items:[[1,'现金','现','放在钱包里的现金'],[2,'银行卡','卡','储蓄卡、工资卡'],[3,'信用卡花呗','信','透支消费与待还款'],[21,'网络账户','网','微信零钱、支付宝余额'],[5,'定期存款','定','整存整取等定期存款']]},
+ {key:'common',title:'常用',items:[[1,'现金','现','放在钱包里的现金'],[2,'银行卡','卡','储蓄卡、工资卡'],[3,'信用卡','信','银行卡、花呗、白条与月付'],[21,'网络账户','网','微信零钱、支付宝余额'],[5,'定期存款','定','整存整取等定期存款']]},
  {key:'debt',title:'债权债务',items:[[6,'借入','借','跟别人借的钱'],[16,'预收款','收','预先收到的款项'],[17,'借出','借','借给别人的钱'],[18,'预付款','付','储值卡、预付消费'],[17,'垫付款','垫','出差垫付、待报销款','advance'],[19,'待摊收支','摊','预缴费用，按期分摊']]},
  {key:'insurance',title:'保险',items:[[13,'社保','社','五险一金等保障','InsureSocial'],[13,'人身保险','人','寿险、医疗、意外保障','InsurePersonal'],[13,'财产保险','财','车辆、家庭财产保障','InsureProperty'],[13,'投资分红险','投','保费、分红与现金价值','InsureBonus'],[13,'公益保险','益','互助及公益保障','InsurePublic']]},
  {key:'investment',title:'金融投资',items:[[8,'上市证券','股','A 股、港股、美股'],[10,'开放式基金','基','常见的基金投资'],[20,'货币基金','基','现金管理类基金'],[15,'理财产品','理','银行等机构的理财'],[9,'债券','债','国债及其他债券'],[14,'贵金属','贵','黄金等贵金属投资'],[66,'数字货币','数','加密数字资产'],[24,'期货','期','期货合约与保证金']]},
@@ -65,20 +65,20 @@ function showInstitutionPicker(type, selected, onPick, origin) {
     picker.className = 'search-picker institution-picker';
     document.body.append(picker);
   }
-  const online = type === 21, title = online ? '选择支付工具' : '选择银行';
-  let icons = accountIconLibrary.icons.filter(i => i.group === (online ? 2 : 1));
-  if (type === 2) icons = icons.filter(i => !i.name.includes('信用卡'));
-  picker.innerHTML = '<div class="picker-heading"><h2>' + title + '</h2><button type="button" id="closeInstitution" aria-label="关闭选择">×</button></div><input id="institutionSearch" type="search" aria-label="搜索' + (online?'支付工具':'银行') + '" placeholder="输入名称或简称，如招商、招行、CMB" autocomplete="off"><div id="institutionResults" class="institution-results" role="listbox" aria-label="' + title + '"></div><button type="button" id="useCustomInstitution" class="custom-institution hidden"></button>';
+  const online = type === 21, credit = type === 3, subject = online?'支付工具':credit?'银行或信用平台':'银行', title = '选择'+subject;
+  const icons = accountInstitutionChoices(type);
+  picker.innerHTML = '<div class="picker-heading"><h2>' + title + '</h2><button type="button" id="closeInstitution" aria-label="关闭选择">×</button></div><input id="institutionSearch" type="search" aria-label="搜索' + subject + '" placeholder="'+(credit?'搜索花呗、白条、月付或银行':'输入名称或简称，如招商、招行、CMB')+'" autocomplete="off"><div id="institutionResults" class="institution-results" role="listbox" aria-label="' + title + '"></div><button type="button" id="useCustomInstitution" class="custom-institution hidden"></button>';
   const pick = value => {picker.close(); onPick(value); origin?.focus()};
   const search = $('#institutionSearch');
   function draw() {
     const term = search.value.trim().toLowerCase();
     const rows = icons.filter(i => !term || (i.name + ' ' + i.pinyin + ' ' + (bankAliases[i.name] || '')).toLowerCase().includes(term));
-    $('#institutionResults').innerHTML = rows.map(i => `<button type="button" role="option" aria-selected="${i.id === selected}" class="institution-option" data-institution-icon="${esc(i.id)}"><img src="${esc(i.url)}" alt=""><span>${esc(i.name)}</span>${i.id === selected?'<span class="institution-check">✓</span>':''}</button>`).join('') || '<div class="empty">没有找到匹配的' + (online?'支付工具':'银行') + '</div>';
+    $('#institutionResults').innerHTML = rows.map(i => `<button type="button" role="option" aria-selected="${i.id === selected}" class="institution-option" data-institution-icon="${esc(i.id)}"><img src="${esc(i.url)}" alt=""><span>${esc(i.name)}</span>${i.id === selected?'<span class="institution-check">✓</span>':''}</button>`).join('') || '<div class="empty">没有找到匹配的' + subject + '</div>';
     document.querySelectorAll('[data-institution-icon]').forEach(button => button.onclick = () => pick(accountIconsByID.get(button.dataset.institutionIcon)));
     const custom = $('#useCustomInstitution');
     custom.classList.toggle('hidden', !term);
-    custom.textContent = '使用名称“' + search.value.trim() + '”';
+    custom.disabled=type!==3&&isCreditPaymentInstitution({name:search.value.trim()});
+    custom.textContent = custom.disabled?'该平台属于信用卡，请返回选择信用卡类型':'使用名称“' + search.value.trim() + '”';
     custom.onclick = () => pick({name:search.value.trim(), id:'', extension:''});
   }
   $('#closeInstitution').onclick = () => picker.close();
@@ -131,14 +131,16 @@ async function showAccountSetup(account = null, type = 2, options = {}) {
   const requestID = crypto.randomUUID();
   const currencyOptions = (state.refs.Currency || []).filter(c=>!options.currency||c.EnAbbr===options.currency).map(c => opt(c.EnAbbr, c.CurrencyName + ' · ' + c.EnAbbr, c.EnAbbr === (account?.Currency || options.currency || state.book.currency))).join('');
   const groupOptions = basicAccountGroupOptions(account);
-  const bankField = isCard || online ? '<div class="account-institution-field"><span>' + (online?'支付工具':'所属银行') + '</span><button type="button" id="chooseInstitution" class="institution-trigger"><span id="setupInstitutionLogo"></span><span id="setupInstitutionName"></span><span>⌄</span></button></div>' : '';
-  const balanceField = account ? '<p class="account-form-help">账户资料修改不会改变余额。需要调整余额时，请在账户流水中选择“余额调整”。</p>' : '<div class="account-balance-section"><h3>' + (credit?'目前需要还多少':'账户里现在有多少') + '</h3><div class="form-grid">' + input('opening_balance', credit?'当前待还金额':'当前余额', '0', 'type="number" step="0.01" inputmode="decimal" ' + (credit?'min="0" ':'') + 'required') + input('opening_date', '余额日期', today(), 'type="date" required') + '</div><p class="account-form-help">用于建立初始余额，不计入收入或支出。</p></div>';
+  const institutionLabel=online?'支付工具':credit?'银行或信用平台':'所属银行';
+  const bankField = isCard || online ? '<div class="account-institution-field"><span>' + institutionLabel + '</span><button type="button" id="chooseInstitution" class="institution-trigger"><span id="setupInstitutionLogo"></span><span id="setupInstitutionName"></span><span>⌄</span></button></div>' : '';
+  const balanceField = account ? '<p class="account-form-help">账户资料修改不会改变余额。需要调整余额时，请在账户流水中选择“余额调整”。</p>' : '<div class="account-balance-section"><h3>' + (credit?'当前欠款与溢缴款':'账户里现在有多少') + '</h3><div class="form-grid">' + input('opening_balance', credit?'当前待还金额':'当前余额', '0', 'type="number" step="0.01" inputmode="decimal" required') + input('opening_date', '余额日期', today(), 'type="date" required') + '</div><p class="account-form-help">' + (credit?'正数表示待还欠款，负数表示溢缴款（多还的钱）。':'') + '用于建立初始余额，不计入收入或支出。</p></div>';
   const creditFields = credit ? '<div class="form-grid">' + input('credit_limit', '信用额度（选填）', card?.Amount || '', 'type="number" min="0" step="0.01" inputmode="decimal"') + input('repayment_day', '每月还款日（选填）', card?.RepayDate || '', 'type="number" min="1" max="31" step="1"') + '</div>' : '';
   const host=mountAccountForm(options,account?'编辑' + typeName:'添加' + typeName, '<p class="account-form-intro">' + (account?'更新名称、银行和卡片资料。':'把账户加进账本，收支和余额就有了去处。') + '</p>' + bankField + input('AccountName', '账户名称', account?.AccountName || '', 'required maxlength="100" autocomplete="off" placeholder="如：招商工资卡"') + '<div class="form-grid">' + select('Currency', '币种', currencyOptions) + (isCard ? input('CardNo', '卡号或后四位（选填）', card?.CardNo || '', 'inputmode="numeric" maxlength="40" autocomplete="off" placeholder="可只填写后四位"') : select('AccountGroupID', '账户分组（选填）', groupOptions)) + '</div>' + balanceField + '<details class="account-optional-fields"><summary>更多设置</summary>' + creditFields + (isCard?select('AccountGroupID', '账户分组（选填）', groupOptions):'') + basicAccountExtras(account)+'<label>备注<textarea name="Remark" maxlength="2000" rows="2" placeholder="给这个账户加点说明">' + esc(account?.Remark || '') + '</textarea></label></details>', async form => {
     if (!context.current()) throw Error('账本已切换，请重新添加账户');
     const name = String(form.get('AccountName') || '').trim();
     if (!name) throw Error('请填写账户名称');
-    if (isCard && !institution) throw Error('请先选择所属银行');
+    if(!account&&!credit&&isCreditPaymentInstitution({id:iconID,name:institution}))throw Error('该平台属于信用卡，请从信用卡类型添加');
+    if (isCard && !institution) throw Error('请先选择'+institutionLabel);
     const fields = {AccountName:name, AccountNamePY:String(form.get('AccountNamePY')||'').trim(), Currency:form.get('Currency'), AccountTypeID:type, AccountGroupID:form.get('AccountGroupID') || '', AccountIcon:iconID, AccountIconExtension:extension, Remark:form.get('Remark') || '',...basicAccountMetadata(form,account)};if(account&&fields.AccountGroupID===(account.AccountGroupID||''))delete fields.AccountGroupID;
     const payload = {fields, bank_name:institution, card_number:form.get('CardNo') || '', card_revision:card?._revision || 0, credit_limit:form.get('credit_limit') || '', repayment_day:Number(form.get('repayment_day') || 0), revision:account?._revision || 0, request_id:requestID};
     if (!account) {payload.opening_balance = String((credit?-1:1) * Number(form.get('opening_balance'))); payload.opening_date = form.get('opening_date')}
@@ -153,16 +155,16 @@ async function showAccountSetup(account = null, type = 2, options = {}) {
   function drawInstitution() {
     if (!find('#chooseInstitution')) return;
     find('#setupInstitutionLogo').innerHTML = accountLogo({AccountTypeID:type, AccountIcon:iconID});
-    find('#setupInstitutionName').textContent = institution || (online?'选择微信、支付宝等':'请选择所属银行');
+    find('#setupInstitutionName').textContent = institution || (online?'选择微信、支付宝等':credit?'选择银行、花呗、白条或月付':'请选择所属银行');
     find('#chooseInstitution').classList.toggle('unselected', !institution);
-    find('#chooseInstitution').setAttribute('aria-label', (online?'选择支付工具':'选择银行') + (institution?'：' + institution:''));
+    find('#chooseInstitution').setAttribute('aria-label', (online?'选择支付工具':credit?'选择银行或信用平台':'选择银行') + (institution?'：' + institution:''));
   }
   drawInstitution();
   if (find('#chooseInstitution')) find('#chooseInstitution').onclick = () => showInstitutionPicker(type, iconID, icon => {
     const previous = institution;
     institution = icon.name.replace(/信用卡$/, '');
     iconID = icon.id || ''; extension = icon.extension || '';
-    if (!form.elements.AccountName.value.trim() || form.elements.AccountName.value === previous || form.elements.AccountName.value === previous + '信用卡') {form.elements.AccountName.value = institution + (credit?'信用卡':'');if(!pinyinEdited)form.elements.AccountNamePY.value=''}
+    if (!form.elements.AccountName.value.trim() || form.elements.AccountName.value === previous || form.elements.AccountName.value === previous + '信用卡') {form.elements.AccountName.value = accountInstitutionDefaultName(type,icon);if(!pinyinEdited)form.elements.AccountNamePY.value=''}
     drawInstitution();
   }, find('#chooseInstitution'));
   const signature = () => JSON.stringify([...new FormData(form)].concat([['institution',institution], ['icon',iconID]]));

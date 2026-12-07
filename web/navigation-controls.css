@@ -1,0 +1,43 @@
+/* Keep the current account visible while holdings and transactions scroll. */
+.account-context-header{position:sticky;top:calc(var(--topbar) + 12px);z-index:12;display:grid;gap:12px;min-width:0;padding-bottom:12px;margin-bottom:-12px;background:var(--canvas);isolation:isolate;box-shadow:0 12px 16px -16px #26354d55}
+.account-context-header:before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px;background:var(--canvas);pointer-events:none}
+.account-context-header .account-ledger-header{margin:0}
+.account-context-header :is(.account-quick-actions,.fund-context-actions){display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0}
+.account-context-header :is(.account-quick-actions,.fund-context-actions) button{min-height:44px;margin:0;padding:10px 14px;font-size:12px;white-space:nowrap;flex:none}
+.fund-context-summary .fund-account-heading>div:not(.fund-account-flags){min-width:0}
+.fund-context-summary h2{overflow-wrap:anywhere}
+.fund-context-summary .fund-account-flags{min-width:0}
+.fund-account-overview>.fund-summary{margin-top:0;padding-top:0}
+
+/* Return targets and their range belong to one row in normal document flow. */
+.page-return-bar{scroll-margin-top:calc(var(--topbar) + 12px);display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:10px 16px;min-width:0;margin:0 0 18px}
+.fund-main>.page-return-bar{margin:0}
+.page-return-scope{min-width:0;max-width:100%;font-size:12px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}
+button.return-button{display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;max-width:100%;margin:0;padding:9px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-size:13px;line-height:1.5;text-align:left;vertical-align:middle;position:static;float:none}
+button.return-button>svg{width:18px;height:18px;flex:none}
+.return-button-label{min-width:0;overflow-wrap:anywhere}
+button.return-button:hover{background:var(--canvas);border-color:color-mix(in srgb,var(--blue) 35%,var(--line))}
+button.return-button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+button.return-button[hidden],button.return-button.hidden{display:none!important}
+.modal-buttons>button.return-button{flex:0 1 auto}
+@media(min-width:761px){button.record-mobile-back.return-button{display:none}}
+@media(max-width:760px){
+ .account-context-header{top:calc(var(--topbar) + 8px);gap:8px;padding-bottom:10px;margin-bottom:-10px}
+ .account-context-header:before{top:-8px;height:8px}
+ .account-context-header :is(.account-quick-actions,.fund-context-actions){flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px;overscroll-behavior-x:contain;scrollbar-width:thin}
+ .page-return-bar{gap:8px 12px;margin-bottom:14px}
+ .page-return-scope{flex:1 1 160px;font-size:11px}
+}
+@media(max-width:600px){
+ .fund-main .account-context-header .card{padding:14px}
+ .account-context-header .account-ledger-header{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+ .account-context-header .account-ledger-header>.account-mark{width:36px;height:36px}
+ .account-context-header .account-ledger-header .bank-logo{width:36px;height:36px}
+ .account-context-header .account-ledger-header>div:first-of-type{min-width:0}
+ .account-context-header .account-ledger-header h2{font-size:16px;margin:0 0 4px}
+ .account-context-header .account-ledger-header>button{grid-column:3;grid-row:1;min-height:44px;padding:8px 10px;margin:0}
+ .account-context-header .account-ledger-header .account-ledger-value{grid-column:2/-1;margin:0!important;width:auto!important;text-align:left!important}
+ .account-context-header .account-ledger-value strong{font-size:23px}
+ .fund-context-summary .fund-account-heading h2{font-size:16px}
+ .fund-context-summary .fund-account-flags{margin-top:0;gap:8px 14px}
+}

@@ -44,7 +44,7 @@ function renderBookSwitcher(){
     const row=event.target.closest('[data-switch-book]');if(!row)return;
     const id=row.dataset.switchBook;if(!state.books?.some(item=>item.id===id))return;
     closeBookSwitcher(true);if(id===state.book?.id)return;
-    try{await loadBooks(id)}catch(error){notice(error)}
+    try{if(typeof appRouteCanLeave==='function'&&!await appRouteCanLeave())return;await loadBooks(id)}catch(error){notice(error)}
   };
   $('#bookSwitchCreate').onclick=()=>{closeBookSwitcher(true);newBook()};
   menu.onkeydown=event=>{

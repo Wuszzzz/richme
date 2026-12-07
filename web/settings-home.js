@@ -8,36 +8,26 @@ async function renderSettingsHome() {
   if (state.user.admin) personalRows.push(['settingsUsers','用户管理','创建账号、停用账号和重设密码','aa']);
   const owner = state.book.role === 'owner';
   $('#page').innerHTML = '<div class="settings-page"><div class="settings-intro"><span class="settings-brand">RICHME</span><h2>把账本设置得更顺手</h2><p>管理账本、共同记账和数据备份。</p></div><div class="settings-grid">' + section('账本与成员','当前账本：' + esc(bookDisplayName(state.book)),dataRows) + section('日常管理','分类、预算和固定收支都在这里。', [['settingsBirthdays','生日与提醒','农历换算、闰月规则和下一次生日','plans'],['settingsPeople','人员与机构','管理家人、往来人员和银行机构','aa'],['settingsAppearance','外观设置','浅色深色、字体、金额颜色与分类图标','settings'],['settingsViewPreferences','显示与启动','日历、流水星期与上次打开的账本','settings'],['settingsShortcuts','快捷键设置','自定义记账、复制和删除快捷键','settings'],['settingsRecordingPreferences','记账偏好','常用分类、关联账户和连续录入习惯','record'],['settingsMemos','交易备注','预设常用文字，记账时快速选择','record'],['settingsStatuses','对账状态','自定义名称、颜色和账目锁定规则','record'],['settingsCategories','分类与标签','整理收支项目，设置常用标签','categories'],['settingsBudgets','预算','为每一份花销安排额度','budgets'],['settingsPlans','周期计划','记录规律发生的收支','plans'],['settingsSubscriptions','订阅','管理会员和到期续费','subscriptions']]) + section('目标与往来','生活的小目标，也值得认真记录。', [['settingsSavings','存钱目标','看看离目标还差多少','savings'],['settingsWishes','心愿清单','记下想完成的愿望','wishes'],['settingsAA','AA 活动','核对垫付、分摊和结算','aa'],['settingsContracts','借贷还款合同','核对本金、利息与每期还款','plans']]) + section('账号设置',esc(state.user.username),personalRows) + '<section class="card settings-section"><div class="settings-section-heading"><h2>账本数据</h2><p>导出包含本账本的交易、附件和业务设置。</p></div><div class="settings-data-actions">' + (owner?'<button type="button" id="exportBook" class="primary">导出当前账本</button>':'') + (writable()?'<button type="button" id="importBook">导入 Pixiu 账本</button>':'') + '<button type="button" id="settingsTransactions">查看全部账单</button></div><p class="settings-help">整台服务器的账号、全部账本和成员权限，请由管理员使用服务器备份。</p></section></div>' + (state.user.admin?'<section class="card server-storage-card" id="serverStorage"><div class="settings-section-heading"><h2>服务器与备份</h2><p>正在读取服务器信息…</p></div></section>':'') + '<details class="settings-advanced card"><summary>高级数据查询</summary><p class="settings-help">按业务资料和账目明细查询当前账本。</p><select id="dataObject" aria-label="选择查询内容">' + state.objects.filter(o=>o.available).map(o=>opt(o.name,label(o.name),o.name===state.object)).join('') + '</select><div id="moduleContent"></div></details><div class="settings-footer"><span>RICHME · 收支有序，生活有数</span><button type="button" id="settingsLogout" class="danger">退出登录</button></div></div>';
-  $('#settingsBookProfile').onclick = () => showBookProfile().catch(notice);
+  if(owner&&state.workflowFeatures?.book_deletion){
+    const zone=document.createElement('section');zone.className='card settings-section settings-danger-zone';
+    zone.innerHTML='<div class="settings-section-heading"><h2>删除账本</h2></div><div class="settings-data-actions"><p class="settings-help">仅所有者可操作。需要验证登录密码与指定文字，删除后无法在应用内恢复。</p><button type="button" id="settingsDeleteBook">删除当前账本</button></div>';
+    $('#page').querySelector('.settings-grid').append(zone);
+    $('#settingsDeleteBook').onclick=()=>showBookDeletion().catch(notice);
+  }
   $('#settingsCreateBook').onclick = newBook;
   $('#settingsMembers').onclick = () => modernNavigate('members');
-  $('#settingsBatch').onclick = () => showBatchTemplatePicker().catch(notice);
-  $('#settingsAttachments').onclick=()=>showAttachmentWorkspace().catch(notice);
-  $('#settingsBirthdays').onclick=()=>showBirthdayWorkspace().catch(notice);
-  $('#settingsPeople').onclick=()=>showPeopleManager().catch(notice);
-  $('#settingsViewPreferences').onclick=showViewPreferences;
-  $('#settingsAppearance').onclick=showAppearanceSettings;
-  $('#settingsRecordingPreferences').onclick=showRecordingPreferences;
-  $('#settingsShortcuts').onclick=showKeyboardShortcuts;
-  $('#settingsMemos').onclick=()=>showMemoPresets().catch(notice);
-  $('#settingsStatuses').onclick=()=>showStatusManager().catch(notice);
-  $('#settingsCatalogs').onclick=()=>showCatalogCenter();
   $('#settingsCategories').onclick = () => modernNavigate('categories');
   $('#settingsBudgets').onclick = () => modernNavigate('budgets');
   $('#settingsContracts').onclick = () => modernNavigate('contracts');
   for(const [id,module] of [['settingsPlans','plans'],['settingsSubscriptions','subscriptions'],['settingsSavings','savings'],['settingsWishes','wishes'],['settingsAA','aa']]) $(id.startsWith('#')?id:'#'+id).onclick=()=>modernNavigate(module);
-  $('#settingsPassword').onclick = changeOwnPassword;
-  $('#settingsSystem').onclick = showSystemSettings;
-  $('#settingsMCP').onclick = () => showMCPSettings().catch(notice);
-  $('#settingsInstall').onclick=()=>showAppInstall().catch(notice);
-  $('#settingsDailyReminder').onclick=()=>showPushSettings().catch(notice);
-  $('#settingsPush').onclick=()=>showPushSettings().catch(notice);
+  for(const [id,panel] of [["settingsBookProfile","book-profile"],["settingsBatch","templates"],["settingsAttachments","attachments"],["settingsBirthdays","birthdays"],["settingsPeople","people"],["settingsViewPreferences","display"],["settingsAppearance","appearance"],["settingsRecordingPreferences","recording"],["settingsShortcuts","shortcuts"],["settingsMemos","memos"],["settingsStatuses","statuses"],["settingsCatalogs","catalogs"],["settingsPassword","password"],["settingsSystem","system"],["settingsMCP","mcp"],["settingsInstall","install"],["settingsDailyReminder","notifications"],["settingsPush","notifications"]])$('#'+id).onclick=()=>openAppPanel(panel).catch(notice);
   if ($('#settingsUsers')) $('#settingsUsers').onclick = () => modernNavigate('users');
   if ($('#exportBook')) $('#exportBook').onclick = downloadBackup;
   if ($('#importBook')) $('#importBook').onclick = importBook;
   $('#settingsTransactions').onclick = () => modernNavigate('transactions');
   $('#settingsLogout').onclick = () => $('#logout').click();
-  $('#dataObject').onchange = async e => {state.object=e.target.value; state.offset=0; state.search=''; try {await tablePage()} catch (error) {notice(error)}};
+  $('#dataObject').onchange = e => modernNavigate('settings',e.target.value);
+  if(state.object&&state.objects.some(o=>o.available&&o.name===state.object)){$('.settings-advanced').open=true;await tablePage()}
   if (state.user.admin) await renderServerStorage(book);
 }
 

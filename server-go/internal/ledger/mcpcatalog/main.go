@@ -220,7 +220,7 @@ func main() {
 			}
 			method, path := parts[0], parts[1]
 			allowed := strings.HasPrefix(path, "/api/books/{book}/") || pattern == "GET /api/books" || pattern == "GET /api/me" || pattern == "POST /api/full/books"
-			if !allowed || (strings.Contains(path, "/members") && method != "GET") || strings.Contains(path, "/push") {
+			if !allowed || (strings.Contains(path, "/members") && method != "GET") || strings.Contains(path, "/push") || strings.Contains(path, "/xiaobei/") || strings.HasSuffix(path, "/deletion-preview") {
 				return true
 			}
 			handler := ""

@@ -1,4 +1,12 @@
 'use strict';
+async function renderAccountStart(){
+ const account=initialLedgerAccount(state.refs.Account||[],{...viewPreferences(),openLedger:true});
+ if(account){await openAccountLedger(account.AccountID,{internal:true});return}
+ const request=viewReadContext('accountStart'),data=await modernData();if(!data||!request.current())return;
+ $('#page').innerHTML='<div class="fund-workspace">'+accountBrowserHTML()+'<div class="fund-main"><section class="card account-start-empty"><h2>选择一个账户，查看明细</h2><p>从左侧选择账户，查看余额、持仓和流水；隐藏或已停用的账户也可以在列表中查找。</p>'+(writable()?'<button type="button" id="accountStartAdd" class="primary">＋ 添加账户</button>':'')+'</section></div></div>';
+ bindAccountBrowser(data.accounts||[],'');
+ if($('#accountStartAdd'))$('#accountStartAdd').onclick=showAccountTypePicker;
+}
 const financialAccountTypeIDs=[8,9,10,14,15,20,24,66];
 function isFinancialAccount(account){return financialAccountTypeIDs.includes(Number(account.AccountTypeID))}
 function accountBrowserView(){
@@ -65,7 +73,7 @@ function renderAccountBrowserGroups(accounts,current){
 function bindAccountBrowser(accounts,current){
  const view=accountBrowserView();renderAccountBrowserGroups(accounts,current);
  if($('#fundAddAccount'))$('#fundAddAccount').onclick=showAccountTypePicker;
- $('#fundAllAccounts').onclick=()=>modernNavigate('accounts');
+ $('#fundAllAccounts').onclick=()=>modernNavigate('accounts','management');
  $('#fundAccountSearch').oninput=e=>{view.search=e.target.value;renderAccountBrowserGroups(accounts,current)};
  $('#fundShowHidden').onchange=e=>{view.showHidden=e.target.checked;renderAccountBrowserGroups(accounts,current)};
 }
@@ -78,3 +86,9 @@ function bindFinancialAccountsHome(){
  lifeButton('newFundAccount',()=>editFundAccount(null));lifeButton('newWealthAccount',()=>configuredAccountForm(null,15));lifeButton('newFinancialAccount',showFinancialAccountPicker);
  lifeButton('filterFinancialAccounts',()=>{lifeView('accounts').filter='Finance';return renderAccountsHome()});
 }
+
+function accountDetailIdentityHTML(account,type){
+ const status=account.isWriteoff?'已停用':account.isHide?'已隐藏':account.isInvestment?'独立项目':'';
+ return '<div class="account-detail-identity"><h2>'+esc(account.AccountName)+'</h2><div class="account-detail-meta"><span>'+esc(type)+'</span><span>'+esc(account.Currency)+'</span>'+(status?'<span class="account-detail-status">'+status+'</span>':'')+'</div></div>';
+}
+function accountDetailBalanceLabel(account){return isFinancialAccount(account)?'账户总金额':Number(account.AccountTypeID)===3?'账户余额（负数为欠款）':'账户余额'}

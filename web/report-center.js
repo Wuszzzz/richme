@@ -10,5 +10,5 @@ function reportCenterHTML(){return '<details class="card report-center"><summary
 function bindReportCenter(){
  const actions={items:()=>showItemMovementReport(),summary:()=>showAnalysisReport({group:'top_category'}),details:()=>showReportDetails(),expense:()=>showRankingReport({subject_type:2}),income:()=>showRankingReport({subject_type:1}),comparison:()=>showAnalysisReport(),discount:()=>showReportDetails({metric:'discount'}),tag_expense:()=>showRankingReport({subject_type:2,group:'tag'}),tag_income:()=>showRankingReport({subject_type:1,group:'tag'}),tag_comparison:()=>showAnalysisReport({group:'tag'}),assets:()=>showBalanceSheet(),cash:()=>showBalanceSheet({mode:'cash'}),cashflow:()=>showCashflowReport(),trend:()=>{const el=$('#assetChartTitle');el?.closest('section')?.scrollIntoView({behavior:'smooth',block:'center'})}};
  for(const family of ['security','fund','metal','crypto','bond','wealth','money'])actions[family]=()=>showInvestmentReport({family});
- document.querySelectorAll('[data-report-center]').forEach(button=>button.onclick=()=>Promise.resolve().then(actions[button.dataset.reportCenter]).catch(notice));
+ document.querySelectorAll('[data-report-center]').forEach(button=>button.onclick=()=>Promise.resolve().then(()=>button.dataset.reportCenter==='trend'?actions.trend():openAppPanel('report-'+button.dataset.reportCenter)).catch(notice));
 }

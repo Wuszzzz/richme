@@ -18,6 +18,7 @@ func (s *Server) registerNative(m *http.ServeMux) {
 	m.HandleFunc("GET /api/books/{book}/native/book-profile", s.protected(s.nativeBookProfile))
 	m.HandleFunc("PUT /api/books/{book}/native/book-profile", s.protected(s.nativeBookProfile))
 	m.HandleFunc("GET /api/books/{book}/native/accounts/{key}/fund-workspace", s.protected(s.nativeFundWorkspace))
+	m.HandleFunc("POST /api/books/{book}/native/accounts/{key}/xiaobei/{action}", s.protected(s.nativeXiaoBei))
 	m.HandleFunc("GET /api/books/{book}/native/accounts/{key}/transactions/export", s.protected(s.nativeAccountLedger))
 	m.HandleFunc("GET /api/books/{book}/native/funds/{key}/nav-history", s.protected(s.nativeFundNAVHistory))
 	m.HandleFunc("GET /api/books/{book}/native/funds/{key}/market-reference", s.protected(s.nativeFundMarket))
@@ -188,6 +189,9 @@ func (s *Server) createFullBook(w http.ResponseWriter, r *http.Request, u *ident
 	book, e := s.newFullBook(v.Name, v.Currency, u, nil, v)
 	if e != nil {
 		status := 400
+		if errors.Is(e, errBookDeleted) {
+			status = 410
+		}
 		if errors.Is(e, errBookConflict) {
 			status = 409
 		}
@@ -553,7 +557,7 @@ func (s *Server) nativeWorkflows(w http.ResponseWriter, r *http.Request, u *iden
 		}
 		coverage = append(coverage, map[string]any{"id": row["TranstypeID"], "name": row["TranstypeName"], "supported": supported})
 	}
-	response(w, 200, map[string]any{"workflows": pixiucore.WorkflowDefinitions(), "operations": types, "transaction_types": coverage, "features": map[string]bool{"planned_assets": true, "amount_investment_reports": true, "fund_nav_review": true, "account_ledger_query": true, "journal_query": true, "transaction_report_scope": true, "schedule_rules": true, "schedule_batches": true, "fund_market_reference": true, "installment_plan": true, "installment_execution": true, "amortization_plan": true, "legacy_plan_review": true, "schedule_remainder": true}})
+	response(w, 200, map[string]any{"workflows": pixiucore.WorkflowDefinitions(), "operations": types, "transaction_types": coverage, "features": map[string]bool{"planned_assets": true, "amount_investment_reports": true, "fund_nav_review": true, "account_ledger_query": true, "journal_query": true, "transaction_report_scope": true, "schedule_rules": true, "schedule_batches": true, "fund_market_reference": true, "installment_plan": true, "installment_execution": true, "amortization_plan": true, "legacy_plan_review": true, "schedule_remainder": true, "book_deletion": true, "xiaobei_import": true, "xiaobei_connections": true}})
 }
 func (s *Server) nativePortfolio(w http.ResponseWriter, r *http.Request, u *identity) {
 	if !authorize(w, s.DB, r.PathValue("book"), u, "") {

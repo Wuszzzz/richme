@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+const adjustmentSource=readFileSync(new URL('../web/balance-adjustment.js',import.meta.url),'utf8');
 const source=readFileSync(new URL('../web/interactions.js',import.meta.url),'utf8');
 function fixture({readRows=async table=>table==='Trans'?[{TransID:'T',TransDate:'2025-01-01',Status:0}]:[],readOperation=async()=>({id:'T',kind:'expense',amount:'1',revision:1}),writable=false}={}){
  let current=true,dialogs=0,form={elements:{},isConnected:true},returns=[],content='';
  const modal={open:true,classList:{add(){}}},close={},nodes={'.modal-buttons':{prepend:button=>returns.push(button)}};
- const ctx=vm.createContext({state:{book:{id:'A'},refs:{},transactionDetailOpening:0},bookReadContext:()=>({root:'/books/A/native',current:()=>current}),getRows:readRows,api:async(path,method)=>path.endsWith('/transaction-statuses')?[{id:0,name:'未对账',editable:1}]:method==='PUT'?{}:readOperation(),native:()=>'/books/A/native',operationNames:{expense:'支出'},dialog(title,html){content=html;dialogs++;form.isConnected=false;form={isConnected:true,elements:{transaction_status:{value:'0'}}};returns=[]},$:selector=>selector==='#modalForm'?form:selector==='#modal'?modal:selector==='#closeTransaction'?close:nodes[selector]||null,document:{createElement:()=>({})},writable:()=>writable,esc:String,select:()=>'',opt:()=>'',money:String,attachTransactionFiles:async()=>{},render:async()=>{},crypto:{randomUUID:()=> 'request'},notice(){}});vm.runInContext(source,ctx);
+ const ctx=vm.createContext({state:{book:{id:'A'},refs:{},transactionDetailOpening:0},bookReadContext:()=>({root:'/books/A/native',current:()=>current}),getRows:readRows,api:async(path,method)=>path.endsWith('/transaction-statuses')?[{id:0,name:'未对账',editable:1}]:method==='PUT'?{}:readOperation(),native:()=>'/books/A/native',operationNames:{expense:'支出'},dialog(title,html){content=html;dialogs++;form.isConnected=false;form={isConnected:true,elements:{transaction_status:{value:'0'}}};returns=[]},$:selector=>selector==='#modalForm'?form:selector==='#modal'?modal:selector==='#closeTransaction'?close:nodes[selector]||null,document:{createElement:()=>({})},writable:()=>writable,esc:String,select:()=>'',opt:()=>'',money:String,attachTransactionFiles:async()=>{},render:async()=>{},crypto:{randomUUID:()=> 'request'},notice(){}});vm.runInContext(adjustmentSource,ctx);vm.runInContext(source,ctx);
  return {ctx,modal,close,nodes,get content(){return content},get form(){return form},get dialogs(){return dialogs},get returns(){return returns},setCurrent:value=>current=value,replaceForm:()=>form={elements:{}}};
 }
 test('late transaction details cannot reopen after closing, switching books or opening a different form',async()=>{
@@ -56,4 +57,9 @@ test('copying a managed amortization creates a new purpose and preserves the sou
  const f=fixture();f.ctx.today=()=> '2026-12-06';const original={id:'opening',kind:'amortize_expense',account_id:'old-purpose',date:'2026-01-01',amortization_plan:{id:'schedule',completed:3},amortization:{name:'物业费',currency:'CNY',first_date:'2026-01-31',periods:12,interval:1,unit:'month',remainder:'first',automatic:true}};
  const copy=f.ctx.transactionCopyDefaults(original,true);assert.equal(copy.account_id,'');assert.equal(copy.amortization_plan,undefined);assert.equal(copy.amortization_account_mode,'new');assert.equal(copy.amortization.name,'物业费（副本）');assert.equal(copy.amortization.first_date,'2026-12-06');assert.equal(copy.amortization.automatic,false);assert.equal(original.amortization.automatic,true);assert.equal(original.account_id,'old-purpose');
  const fields=f.ctx.transactionProductFields(original);assert.equal(fields[0][1],'物业费');assert.equal(fields[1][1],'12 期 · 每 1 月 · 首次 2026-01-31');
+});
+
+test('an unavailable adjustment row preserves the target as a marked summary without inventing a difference',async()=>{
+ const f=fixture({readRows:async table=>{if(table==='Trans')return [{TransID:'T',TransDate:'2026-12-07',Status:0}];if(table==='TransReviseBalance')throw TypeError('offline');return []},readOperation:async()=>({id:'T',kind:'balance',amount:'14080',revision:1})});
+ await f.ctx.loadTransaction('T');assert.match(f.content,/调整明细暂不可用/);assert.match(f.content,/调整后余额/);assert.doesNotMatch(f.content,/可用资金调增/);
 });

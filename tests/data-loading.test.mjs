@@ -103,6 +103,23 @@ test('failed initialization blocks editing and offers retry instead of an empty 
  const a=app();a.request(path=>{if(path==='/books')return [{id:'A',engine:'pixiu',name:'A',role:'owner'}];if(path.endsWith('/objects'))return {objects:[]};if(path.endsWith('/workflows'))return {workflows:[],transaction_types:[]};throw Error('连接中断')});
  await a.run("loadBooks('A')");assert.equal(a.run('writable()'),false);assert.match(a.element('#page').innerHTML,/重新加载账本/);assert.match(a.run('state.bookLoadError'),/连接中断/);
 });
+test('login startup restores the user cached book instead of another session current book',async()=>{
+ const a=app(),storage=new Map([['richme-startup:current',JSON.stringify({lastBook:'B',openLastBook:false})]]);
+ a.context.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)};
+ a.run("state.user.id='current';state.book={id:'A',engine:'pixiu'};render=async function(){}");
+ a.request(path=>{if(path==='/books')return [{id:'A',engine:'pixiu',name:'A',role:'owner'},{id:'B',engine:'pixiu',name:'B',role:'owner'}];if(path.endsWith('/objects'))return {objects:[]};if(path.endsWith('/workflows'))return {workflows:[],transaction_types:[]};return rowResult([])});
+ await a.run('loadBooks(undefined,{startup:true})');assert.equal(a.run('state.book.id'),'B');assert.equal(JSON.parse(storage.get('richme-startup:current')).lastBook,'B');
+ await a.run("loadBooks('A')");assert.equal(a.run('state.book.id'),'A');assert.equal(JSON.parse(storage.get('richme-startup:current')).lastBook,'A');
+ a.run("state.book={id:'B',engine:'pixiu'}");await a.run('loadBooks(undefined,{startup:true})');assert.equal(a.run('state.book.id'),'A');
+ storage.set('richme-startup:current',JSON.stringify({lastBook:'removed'}));await a.run('loadBooks(undefined,{startup:true})');assert.equal(a.run('state.book.id'),'A');
+});
+test('account navigation opens the workspace while explicit management remains a separate destination',async()=>{
+ const a=app(),calls=[];a.context.document.body=a.element('body');a.context.activeNavigation=()=> 'accounts';
+ a.context.renderAccountStart=async()=>calls.push('workspace');a.context.renderAccountsHome=async()=>calls.push('management');
+ await a.context.modernNavigate('accounts');assert.deepEqual(calls,['workspace']);
+ await a.context.modernNavigate('accounts','management');assert.deepEqual(calls,['workspace','management']);
+ await a.element('#nav').onclick({target:{closest:()=>({dataset:{module:'accounts'}})}});assert.deepEqual(calls,['workspace','management','workspace']);
+});
 
 function offlineApp(){
  const a=app(),records=new Map();a.context.document.body=a.element('body');

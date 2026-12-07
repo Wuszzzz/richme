@@ -54,6 +54,8 @@ go run ./cmd/ledger
 - [查询与业务 API](docs/api.md)
 - [自部署、备份与恢复](docs/deployment.md)
 - [结构与兼容性](docs/architecture.md)
+- [页面路由与返回](docs/navigation.md)
+- [从小贝养基导入基金持仓](docs/xiaobei-import.md)
 - [剩余计划收支](docs/planned-assets.md)
 - [完成度与后续验收](docs/development-status.md)
 

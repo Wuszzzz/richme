@@ -1,0 +1,26 @@
+.settings-danger-zone{margin-top:8px}
+.settings-danger-zone .settings-data-actions{align-items:center;justify-content:space-between;gap:16px}
+.settings-danger-zone .settings-help{margin:0;flex:1;min-width:0}
+.settings-danger-zone button{min-height:44px;flex:none;color:var(--danger,#b83c49)}
+.book-deletion-dialog{width:min(540px,calc(100vw - 32px))}
+#modal.book-deletion-dialog #modalClose{min-width:44px;min-height:44px;padding:0}
+.book-delete-warning{padding:16px 18px;border:1px solid color-mix(in srgb,#b83c49 25%,var(--line));border-radius:14px;background:color-mix(in srgb,#b83c49 6%,var(--surface,#fff))}
+.book-delete-warning strong{color:var(--danger,#b83c49);font-size:16px}
+.book-deletion-dialog p{font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.book-delete-warning p{margin:8px 0 0;color:var(--muted)}
+.book-delete-summary{display:flex;align-items:center;gap:14px;padding:22px 0;border-bottom:1px solid var(--line);margin-bottom:18px;min-width:0}
+.book-delete-summary>span{font-size:32px;flex:none}
+.book-delete-summary>div{min-width:0}
+.book-delete-summary h3{margin:0;font-size:18px;overflow-wrap:anywhere}
+.book-delete-summary p{margin:5px 0 0;color:var(--muted)}
+.book-delete-backup-note{color:var(--muted)}
+.book-deletion-dialog label{display:block;margin:18px 0 10px;font-size:13px}
+.book-deletion-dialog input{display:block;width:100%;min-width:0;height:44px;box-sizing:border-box}
+.book-deletion-dialog .book-delete-phrase{padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas);font-weight:600;user-select:text}
+.book-deletion-dialog .modal-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.book-deletion-dialog .modal-buttons button{min-height:44px;padding:10px 14px}
+.book-deletion-dialog #bookDeleteCancel{margin-right:auto}
+.book-deletion-dialog .book-delete-submit{background:#b83c49;color:#fff;border-color:#b83c49}
+.book-deletion-dialog [hidden]{display:none!important}
+@media(max-width:540px){.book-deletion-dialog{max-height:calc(100dvh - 24px)}.settings-danger-zone .settings-data-actions{align-items:flex-start;flex-direction:column}.book-deletion-dialog .modal-buttons #bookDeleteSubmit{margin-left:auto}}
+@media(max-width:360px){#modal.book-deletion-dialog .modal-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}#modal.book-deletion-dialog .modal-buttons button{width:100%;margin:0}#modal.book-deletion-dialog #bookDeleteSubmit{grid-column:1/-1}#modal.book-deletion-dialog .modal-buttons:has(#bookDeleteBack[hidden]) #bookDeleteSubmit{grid-column:auto}}

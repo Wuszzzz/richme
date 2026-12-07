@@ -14,11 +14,14 @@ import (
 const bookSchema = `
 CREATE TABLE IF NOT EXISTS book_profiles(book_id TEXT PRIMARY KEY REFERENCES books(id),emoji TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS book_creation_requests(user_id TEXT NOT NULL REFERENCES users(id),request_id TEXT NOT NULL,fingerprint TEXT NOT NULL,book_id TEXT NOT NULL REFERENCES books(id),PRIMARY KEY(user_id,request_id));
+CREATE TABLE IF NOT EXISTS book_deletion_requests(user_id TEXT NOT NULL REFERENCES users(id),request_id TEXT NOT NULL,book_id TEXT NOT NULL UNIQUE,fingerprint TEXT NOT NULL,completed INTEGER NOT NULL DEFAULT 0 CHECK(completed IN(0,1)),created_at TEXT NOT NULL,PRIMARY KEY(user_id,request_id));
+CREATE TABLE IF NOT EXISTS book_deleted_creation_requests(user_id TEXT NOT NULL REFERENCES users(id),request_id TEXT NOT NULL,PRIMARY KEY(user_id,request_id));
 `
 
 const defaultBookEmoji = "📒"
 
 var errBookConflict = errors.New("账本创建冲突")
+var errBookDeleted = errors.New("该创建请求对应的账本已永久删除，请重新确认创建新账本")
 
 type bookCreation struct {
 	Name      string `json:"name"`
@@ -84,6 +87,12 @@ func creationFingerprint(v bookCreation) string {
 func (s *Server) priorBookCreation(v bookCreation, u *identity) (map[string]any, error) {
 	if v.RequestID == "" {
 		return nil, nil
+	}
+	var deleted int
+	if err := s.DB.QueryRow("SELECT 1 FROM book_deleted_creation_requests WHERE user_id=? AND request_id=?", u.ID, v.RequestID).Scan(&deleted); err == nil {
+		return nil, errBookDeleted
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
 	}
 	var fingerprint, book string
 	err := s.DB.QueryRow("SELECT fingerprint,book_id FROM book_creation_requests WHERE user_id=? AND request_id=?", u.ID, v.RequestID).Scan(&fingerprint, &book)
