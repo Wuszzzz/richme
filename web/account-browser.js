@@ -29,7 +29,15 @@ function accountGroupAmount(accounts,local=false){
  if(accounts.some(a=>a.ValuationIncomplete))return '待估值';
  const currencies=new Set(accounts.map(a=>a.Currency)),field=local||currencies.size!==1?'BalanceLocal':'Balance',currency=field==='BalanceLocal'?'CNY':accounts[0]?.Currency||'CNY';
  if(accounts.some(a=>a[field]==null||!Number.isFinite(Number(a[field]))))return '待估值';
- return money(accounts.reduce((sum,a)=>sum+Math.round(Number(a[field])*100),0)/100,currency);
+ const credit=accounts.length>0&&accounts.every(a=>Number(a.AccountTypeID)===3),total=accounts.reduce((sum,a)=>sum+Math.round(Number(a[field])*100),0)/100;
+ return (credit?'待还 ':'')+money((credit?-total:total)||0,currency);
+}
+function accountBalanceDisplayValue(account,value=account?.Balance){
+ if(!['number','string'].includes(typeof value)||String(value).trim()===''||!Number.isFinite(Number(value)))return null;
+ return (Number(account?.AccountTypeID)===3?-Number(value):Number(value))||0;
+}
+function accountBalanceDisplayText(account,value=account?.Balance,currency=account?.Currency||''){
+ const amount=accountBalanceDisplayValue(account,value);return account?.ValuationIncomplete||amount==null?'待估值':money(amount,currency);
 }
 function assetOverviewValues(data){
  const summary=data?.assets_summary||{},warnings=new Set((data?.valuation_warnings||[]).map(row=>row.account_id));
@@ -86,7 +94,7 @@ function accountBrowserHTML(){
 function renderAccountBrowserGroups(accounts,current){
  const view=accountBrowserView(),query=view.search.normalize('NFKC').toLowerCase().trim(),refs=new Map((state.refs.Account||[]).map(a=>[a.AccountID,a]));
  const rows=accounts.filter(a=>(view.showHidden||!a.isHide||a.AccountID===current)&&(!query||(a.AccountName+' '+(refs.get(a.AccountID)?.AccountNamePY||'')).normalize('NFKC').toLowerCase().includes(query)));
- $('#fundAccountGroups').innerHTML=accountDisplayGroups(rows).map(group=>'<details data-fund-group="'+esc(group.key)+'" '+(view.collapsed[group.key]&&!query?'':'open')+'><summary>'+esc(group.name)+'<small title="'+group.accounts.length+' 个账户">'+accountGroupAmount(group.accounts)+'</small></summary>'+group.accounts.map(a=>'<button type="button" data-fund-account="'+esc(a.AccountID)+'" class="'+(a.AccountID===current?'active':'')+'" '+(a.AccountID===current?'aria-current="page"':'')+'><span class="fund-account-logo" aria-hidden="true">'+accountLogo(refs.get(a.AccountID)||a)+'</span><span class="fund-account-name">'+esc(a.AccountName)+(a.isHide?'<small>已隐藏</small>':'')+'</span><span class="fund-account-amount">'+(a.ValuationIncomplete?'待估值':money(a.Balance))+'<small>'+esc(a.Currency)+'</small></span></button>').join('')+'</details>').join('')||'<p class="muted">未找到匹配账户</p>';
+ $('#fundAccountGroups').innerHTML=accountDisplayGroups(rows).map(group=>'<details data-fund-group="'+esc(group.key)+'" '+(view.collapsed[group.key]&&!query?'':'open')+'><summary>'+esc(group.name)+'<small title="'+group.accounts.length+' 个账户">'+accountGroupAmount(group.accounts)+'</small></summary>'+group.accounts.map(a=>'<button type="button" data-fund-account="'+esc(a.AccountID)+'" class="'+(a.AccountID===current?'active':'')+'" '+(a.AccountID===current?'aria-current="page"':'')+'><span class="fund-account-logo" aria-hidden="true">'+accountLogo(refs.get(a.AccountID)||a)+'</span><span class="fund-account-name">'+esc(a.AccountName)+(a.isHide?'<small>已隐藏</small>':'')+'</span><span class="fund-account-amount">'+accountBalanceDisplayText(a,a.Balance,'')+'<small>'+(Number(a.AccountTypeID)===3?'待还 · ':'')+esc(a.Currency)+'</small></span></button>').join('')+'</details>').join('')||'<p class="muted">未找到匹配账户</p>';
  document.querySelectorAll('[data-fund-account]').forEach(b=>b.onclick=()=>{captureAccountBrowserScroll();return openAccountLedger(b.dataset.fundAccount).catch(notice)});
  document.querySelectorAll('[data-fund-group]').forEach(d=>d.ontoggle=()=>view.collapsed[d.dataset.fundGroup]=!d.open);
 }
@@ -112,4 +120,5 @@ function accountDetailIdentityHTML(account,type){
  const status=account.isWriteoff?'已停用':account.isHide?'已隐藏':account.isInvestment?'独立项目':'';
  return '<div class="account-detail-identity"><h2>'+esc(account.AccountName)+'</h2><div class="account-detail-meta"><span>'+esc(type)+'</span><span>'+esc(account.Currency)+'</span>'+(status?'<span class="account-detail-status">'+status+'</span>':'')+'</div></div>';
 }
-function accountDetailBalanceLabel(account){return isFinancialAccount(account)?'账户总金额':Number(account.AccountTypeID)===3?'账户余额（负数为欠款）':'账户余额'}
+function accountDetailBalanceLabel(account){return isFinancialAccount(account)?'账户总金额':Number(account.AccountTypeID)===3?'待还金额':'账户余额'}
+function accountDetailBalanceHint(account){return Number(account.AccountTypeID)===3?'正数为待还，负数为溢缴款'+(Number(account.UnbilledInstallments)>0?'；含未出账分期':''):''}

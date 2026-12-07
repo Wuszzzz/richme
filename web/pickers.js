@@ -66,6 +66,7 @@ function showPickerCreate(picker,kind,filter,onCreated,{context=bookReadContext(
  }catch(err){if(form.isConnected){picker.querySelector('.picker-create-error').textContent=(committed?'资料已创建。':'')+err.message;if(committed)button.textContent='重试读取'}}finally{busy=false;button.disabled=false}};form.querySelector('input').focus();
 }
 function enhanceRecordPickers(root,options={}){
+ if(typeof enhanceSecurityProductSelects==='function')enhanceSecurityProductSelects(root);
  for(const select of root.querySelectorAll('select')){
   const isAccount=/(^account_id$|^cash_account_id$|^to_account_id$|^fee_account_id$|AccountID$)/.test(select.name)||['cash','cash_account'].includes(select.name)||select.hasAttribute('data-cash-account')||['account_id','to_account_id'].includes(select.dataset.batchField)||['account_id','to_account_id','fee_account_id'].includes(select.dataset.templateField),isCategory=['category_id','expense_category_id','income_category_id'].includes(select.name)||select.dataset.batchField==='category_id'||select.dataset.templateField==='category_id'||select.hasAttribute('data-split-category')||select.hasAttribute('data-item-category'),isTag=select.name==='tags'&&!select.multiple,isPerson=select.hasAttribute('data-person-select')||['Owner','owner','FrPerson','ToPerson','SyPerson','Company','Bank','person_id'].includes(select.name);
   if((!isAccount&&!isCategory&&!isTag&&!isPerson)||select.dataset.pickerReady||select.multiple)continue;

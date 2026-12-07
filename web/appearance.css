@@ -1,15 +1,15 @@
-:root{--font-text:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--font-numeric:inherit;--investment-gain:#df7469;--investment-loss:#61bd7c;font-family:var(--font-text)}
+:root{--font-text:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--font-numeric:inherit;--investment-gain:#df7469;--investment-loss:#61bd7c;--amount-income:#df7469;--amount-expense:#61bd7c;font-family:var(--font-text)}
 body{font-family:var(--font-text)}
 .private-amount,.appearance-number,.transaction-detail-hero strong,.ledger-change,.fund-number,td.number,td.income-color,td.expense-color{font-family:var(--font-numeric,var(--font-text));font-variant-numeric:tabular-nums}
-html[data-amount-colors="income-red"]{--green:#df7469;--red:#61bd7c}
+html[data-amount-colors="income-green"]{--amount-income:#61bd7c;--amount-expense:#df7469}
 .transaction-subject-icon{display:none;margin-right:7px;font-size:15px;line-height:1;vertical-align:middle;max-width:1.6em;overflow:hidden;white-space:nowrap}
 html[data-transaction-icons="1"] .transaction-subject-icon{display:inline-block}
 .appearance-preview{border:1px solid var(--line);border-radius:15px;padding:18px;margin:18px 0;background:var(--canvas)}
 .appearance-preview>span{font-size:12px;color:var(--muted)}
 .appearance-preview>div{display:flex;justify-content:space-between;gap:15px;margin-top:16px}
 .appearance-preview b{font-size:17px}
-html[data-theme="dark"]{color-scheme:dark;--investment-gain:#f29389;--investment-loss:#7bcca2;--ink:#e1e7ef;--muted:#9caac1;--surface:#1a2535;--canvas:#101722;--line:#344258;--border:#344258;--blue:#78aaff;--green:#7bcca2;--red:#f29389;color:var(--ink);background:var(--canvas)}
-html[data-theme="dark"][data-amount-colors="income-red"]{--green:#f29389;--red:#7bcca2}
+html[data-theme="dark"]{color-scheme:dark;--investment-gain:#f29389;--investment-loss:#7bcca2;--amount-income:#f29389;--amount-expense:#7bcca2;--ink:#e1e7ef;--muted:#9caac1;--surface:#1a2535;--canvas:#101722;--line:#344258;--border:#344258;--blue:#78aaff;--green:#7bcca2;--red:#f29389;color:var(--ink);background:var(--canvas)}
+html[data-theme="dark"][data-amount-colors="income-green"]{--amount-income:#7bcca2;--amount-expense:#f29389}
 html[data-theme="dark"] body{background:var(--canvas);color:var(--ink)}
 html[data-theme="dark"] :is(.card,aside,.app-toolbar,.tabs,.table-wrap,.kpi,dialog,.record-popup-panel,.fund-table-scroll,.people-row,.reminder-list article,.attachment-workspace-list article,.auth-card,.auth-ledger){background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:0 8px 24px #00000012}
 html[data-theme="dark"] :is(.modal-head,.modal-buttons,#modal .modal-head,#modal .modal-buttons,.record-dialog .modal-head,.record-dialog .modal-buttons){background:var(--surface);color:var(--ink);border-color:var(--line)}
@@ -56,3 +56,6 @@ html[data-theme="dark"] .calendar-day.selected{background:#28456b!important}
 html[data-theme="dark"] #fundAccountGroups [data-fund-account]{color:var(--ink)}
 html[data-theme="dark"] #fundAccountGroups [data-fund-account].active,html[data-theme="dark"] #fundAccountGroups summary small{background:#28456b;color:#dbe9ff}
 html[data-theme="dark"] .fund-table-scroll tr.selected :is(td,th[scope="row"]),html[data-theme="dark"] .fund-nav-ranges button.active{background:#28456b;color:var(--ink)}
+
+html[data-amount-colors="income-red"] .calendar-day.has-income{background:#fcf3ef}html[data-amount-colors="income-red"] .calendar-day.has-expense:not(.has-income){background:#f0f9f2}
+html[data-theme="dark"][data-amount-colors="income-red"] .calendar-day.has-income{background:#352a32}html[data-theme="dark"][data-amount-colors="income-red"] .calendar-day.has-expense:not(.has-income){background:#20382f}

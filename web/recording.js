@@ -74,7 +74,7 @@ async function openRecordForm(existing=null,options={}){
   $('#recordSaveStatus').textContent=committed.result.queued?'已加入待同步队列，正在刷新账本…':'账目已保存，正在刷新账本…';
   await preload();if(!context.current()||!form.isConnected)return;await render();if(!context.current()||!form.isConnected)return;
   const keep=e.submitter?.value==='continue',saved=committed;state.recordCloseGuard=null;
-  if(keep){const defaults=recordingNextDefaults(saved.op,daily,recordPrefs);await openRecordForm(null,{...options,kind:saved.op.kind,defaults});$('#recordSaveStatus').textContent=saved.result.queued?'已保存到待同步队列，请继续录入':'已保存，请继续录入';$('#modalForm').elements.amount?.focus()}
+  if(keep){const defaults=recordingNextDefaults(saved.op,daily,recordPrefs);await openRecordForm(null,{...options,kind:saved.op.kind,defaults});$('#recordSaveStatus').textContent=saved.result.queued?'已保存到待同步队列，请继续录入':'已保存，请继续录入';($('#modalForm').elements.balance_target||$('#modalForm').elements.amount)?.focus()}
   else{$('#modal').close();notice(saved.result.queued?'账目已保存，联网后自动同步':'已保存')}
  }catch(err){if(!form.isConnected||!context.current())return;$('#modalError').textContent=(committed?'账目已保存。':'')+(kind.startsWith('futures_')&&err.status===409?'期货品种或这笔账目已变化，请重新打开核对乘数、保证金与费用。':err.message);if(committed){form.querySelectorAll('input,select,textarea,button:not(.modal-buttons button)').forEach(el=>el.disabled=true);$('#cancelRecord').textContent='关闭';state.recordCloseGuard=()=>true;$('#recordSaveStatus').textContent='再次保存只重试未完成的附件或刷新账本，不会重复记账。'}}
  finally{busy=false;state.recordBusy=false;if(form.isConnected)form.querySelectorAll('.modal-buttons button').forEach(b=>b.disabled=false)}

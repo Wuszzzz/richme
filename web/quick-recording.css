@@ -51,8 +51,8 @@
 #modal.quick-record-start .modal-head h2{font-size:20px;font-weight:600}
 #modal.quick-record-start .quick-record-directions{gap:12px;margin:0 0 22px}
 #modal.quick-record-start .quick-record-directions button{flex-direction:row;align-items:center;gap:12px;min-height:80px;padding:16px;border:0;border-radius:16px;background:var(--surface);box-shadow:0 2px 7px #263b6003}
-#modal.quick-record-start .quick-record-directions button>span{width:38px;height:38px;flex:none;border-radius:50%;color:white;background:var(--red,#df7469)}
-#modal.quick-record-start .quick-record-directions [data-quick-direction=income]>span{background:var(--green,#61bd7c);color:white}
+#modal.quick-record-start .quick-record-directions button>span{width:38px;height:38px;flex:none;border-radius:50%;color:white;background:var(--amount-expense,#61bd7c)}
+#modal.quick-record-start .quick-record-directions [data-quick-direction=income]>span{background:var(--amount-income,#df7469);color:white}
 #modal.quick-record-start .quick-record-directions svg{width:23px;height:23px}
 #modal.quick-record-start .quick-record-directions b{font-size:17px;font-weight:550;color:var(--ink)}
 #modal.quick-record-start .quick-record-directions i{display:none}

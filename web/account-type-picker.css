@@ -9,24 +9,23 @@
 .account-family-other{--account-family:#75869d}
 .account-type-section h3{display:flex;align-items:center;gap:10px;margin:0 0 13px;color:var(--ink);font-size:15px;font-weight:600;line-height:22px}
 .account-type-section h3::before{content:'';display:block;flex:none;width:4px;height:16px;border-radius:1px;background:var(--account-family)}
-.account-type-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px}
-.account-type-picker-dialog .account-type-tile{display:flex;align-items:center;gap:11px;min-width:0;min-height:89px;padding:13px 12px;border:1px solid var(--line);border-radius:11px;text-align:left;background:var(--surface);color:var(--ink);box-shadow:none}
+/* Size columns from the actual dialog, including narrower nested dialogs. */
+.account-type-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--account-type-tile-min,172px)),1fr));gap:11px}
+.account-type-picker-dialog .account-type-tile{display:flex;align-items:center;gap:11px;width:100%;min-width:0;min-height:89px;padding:13px 12px;border:1px solid var(--line);border-radius:11px;text-align:left;background:var(--surface);color:var(--ink);box-shadow:none}
 .account-type-picker-dialog .account-type-tile:hover:not(:disabled){background:var(--canvas);border-color:var(--account-family)}
 .account-type-picker-dialog .account-type-tile:active:not(:disabled){background:var(--canvas)}
 .account-type-badge{width:42px;height:44px;display:block;flex:none;color:var(--account-family)}
 .account-type-badge svg{display:block;width:100%;height:100%;fill:currentColor}
 .account-type-badge svg text{fill:#fff;font-size:25px;font-family:var(--font-text);font-weight:500}
-.account-type-copy{display:block;min-width:0}
-.account-type-copy b{display:block;color:var(--ink);font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.account-type-copy{display:block;flex:1;min-width:0}
+.account-type-copy b{display:block;color:var(--ink);font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:break-word;word-break:normal}
 .account-type-copy small{display:block;color:var(--muted);font-size:11px;line-height:1.6;margin-top:5px;overflow-wrap:anywhere}
 #modal.account-type-picker-dialog .modal-buttons{margin-top:24px}
 .account-create-dialog.account-type-picker-dialog>.picker-heading{position:sticky;top:-24px;padding:4px 0 16px;margin-bottom:16px;background:var(--surface);z-index:2}
 .account-create-dialog.account-type-picker-dialog>.modal-buttons{position:sticky;bottom:-24px;background:var(--surface);padding:16px 0 0;z-index:2}
-@media(max-width:1120px){.account-type-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media(max-width:960px){.account-type-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){
  #modal.account-type-picker-dialog,.account-create-dialog.account-type-picker-dialog{width:calc(100vw - 24px);padding:20px;max-height:calc(100dvh - 24px)}
- .account-type-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .account-type-tiles{--account-type-tile-min:156px;gap:10px}
  .account-type-picker-dialog .account-type-tile{padding:12px 10px;gap:10px}
  .account-type-copy b{font-size:13px}
  .account-type-badge{width:36px;height:38px}
@@ -38,7 +37,7 @@
  #modal.account-type-picker-dialog .modal-head{top:-16px;margin:-16px -16px 20px;padding:18px 16px 16px}
  #modal.account-type-picker-dialog .modal-buttons{bottom:-16px;margin:20px -16px -16px;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
  .account-type-picker-dialog .account-type-sections{gap:22px}
- .account-type-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .account-type-tiles{--account-type-tile-min:120px;gap:9px}
  .account-type-section h3{margin-bottom:11px;font-size:14px}
  .account-type-picker-dialog .account-type-tile{padding:12px 9px;gap:8px;min-height:88px;align-items:flex-start}
  .account-type-badge{width:33px;height:35px;margin-top:2px}

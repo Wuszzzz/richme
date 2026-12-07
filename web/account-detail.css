@@ -47,3 +47,5 @@
 .fund-action-danger button{font-size:12px;min-height:44px;background:transparent;border-color:transparent;padding:9px 0}
 @media(max-width:1200px){.fund-account-actions>summary{right:18px;top:18px}.fund-action-group>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.fund-context-summary .fund-account-heading{padding-right:104px;align-items:flex-start;gap:10px}.fund-context-summary .fund-account-heading h2{font-size:16px;line-height:24px}.fund-context-summary .fund-account-heading small{font-size:11px;line-height:18px;display:block}.fund-context-summary .fund-account-heading .account-mark{width:34px;height:34px}.fund-context-summary .account-mark .bank-logo{width:34px;height:34px}.fund-account-actions>summary{right:14px;top:14px;gap:6px;padding-inline:10px;font-size:11px}.fund-actions-panel{margin-top:16px;padding-top:14px;gap:16px;max-height:50dvh}.fund-action-group button{font-size:11px;padding:9px 10px}}
+
+.account-context-header .account-ledger-value .account-balance-hint{display:block;margin:6px 0 0;font-size:11px;line-height:1.7;white-space:normal;color:var(--muted)}

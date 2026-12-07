@@ -42,12 +42,13 @@ test('saved detail reports the actual adjustment and honors exclusion from repor
  const hero=h.balanceAdjustmentHero({AmountIn:10,AmountOut:0,Balance:14080},account);assert.equal(hero.label,'可用资金调增');assert.equal(hero.value,'+CNY 10.00');
 });
 
-function formHarness(read){
+function formHarness(read,{type=2,target}={}){
  const nodes=new Map(),field=(value='')=>({value,disabled:false,required:false,listeners:{},addEventListener(type,fn){(this.listeners[type]||=[]).push(fn)},dispatchEvent(event){for(const fn of this.listeners[event.type]||[])fn(event)},closest(){return {firstChild:{nodeType:3}}}});
  const elements={account_id:field('a'),amount:field('100.01'),date:field('2026-12-06'),time:field('23:59:59'),include_adjustment:field('false'),category_id:field('')};
+ if(target!==undefined)elements.balance_target=field(target);
  const radios=[field('false'),field('true')],form={elements,isConnected:true,querySelectorAll:()=>radios};let current=true;
  const node=selector=>{if(!nodes.has(selector))nodes.set(selector,{textContent:'',dataset:{}});return nodes.get(selector)};
- const ctx=vm.createContext({state:{refs:{Account:[{AccountID:'a',Currency:'CNY',AccountTypeID:2},{AccountID:'b',Currency:'CNY',AccountTypeID:20}],Subject:[{SubjectID:'income',SubjectType:1,SubjectName:'收入分类'},{SubjectID:'expense',SubjectType:2,SubjectName:'支出分类'}]}},$:node,bookReadContext:()=>({current:()=>current}),allCatalogRows:read,groupNumberText:String,opt:(id,name)=>'<option value="'+id+'">'+name+'</option>',Event:class{constructor(type){this.type=type}}});vm.runInContext(source,ctx);
+ const ctx=vm.createContext({state:{refs:{Account:[{AccountID:'a',Currency:'CNY',AccountTypeID:type},{AccountID:'b',Currency:'CNY',AccountTypeID:20}],Subject:[{SubjectID:'income',SubjectType:1,SubjectName:'收入分类'},{SubjectID:'expense',SubjectType:2,SubjectName:'支出分类'}]}},$:node,bookReadContext:()=>({current:()=>current}),allCatalogRows:read,groupNumberText:String,opt:(id,name)=>'<option value="'+id+'">'+name+'</option>',Event:class{constructor(type){this.type=type}}});vm.runInContext(source,ctx);
  const change=(field,value,type='input')=>{elements[field].value=value;elements[field].dispatchEvent({type})};
  return {ctx,form,elements,radios,node,change,setCurrent:value=>current=value};
 }
@@ -75,4 +76,16 @@ test('editing an imported or explicitly excluded adjustment preserves its effect
  h.allCatalogRows=async table=>table==='Trans'?[{TransID:'old',isInOut:1}]:[{TransID:'old',InCome:1,SubjectID:'income'}];
  restored=await h.hydrateBalanceAdjustment({id:'old',kind:'balance',include_in_reports:false},{});assert.equal(restored.include_adjustment,false);
  restored=await h.hydrateBalanceAdjustment({id:'old',kind:'balance'},{});assert.equal(restored.include_adjustment,true);
+});
+test('credit adjustment displays due values but submits ledger balance signs and keeps report direction',async()=>{
+ const h=formHarness(async()=>[{AccountID:'a',TransID:'open',TransDate:'2026-12-06',TransTime:'00:00:00',Balance:-100}],{type:3,target:'110'});
+ await h.ctx.bindBalanceAdjustment(h.form,{},null);assert.equal(h.node('#balanceBeforeLabel').textContent,'账面待还金额');assert.equal(h.node('#balanceBeforeAmount').textContent,'CNY 100.00');assert.equal(h.elements.amount.value,'-110.00');assert.equal(h.node('#balanceDeltaLabel').textContent,'待还增加');
+ h.radios[1].checked=true;h.radios[1].dispatchEvent({type:'change'});assert.match(h.node('#balanceReportEffect').textContent,/计入支出 CNY 10.00/);assert.match(h.elements.category_id.innerHTML,/支出分类/);
+ h.change('balance_target','-76.92');assert.equal(h.elements.amount.value,'76.92');assert.equal(h.node('#balanceDeltaLabel').textContent,'待还减少');assert.match(h.node('#balanceReportEffect').textContent,/计入收入 CNY 176.92/);h.form.validateBalanceAdjustment();
+ h.change('balance_target','0');assert.equal(h.elements.amount.value,'0.00');h.change('balance_target','1.001');assert.throws(()=>h.form.validateBalanceAdjustment(),/实际待还金额/);
+});
+test('credit adjustment details reverse before and after values without changing stored movements',()=>{
+ const h=harness(),account={AccountTypeID:3,Currency:'CNY'},raw={Balance:76.92,AmountIn:176.92,AmountOut:0,InCome:1},before=JSON.stringify(raw),fields=Object.fromEntries(h.balanceAdjustmentDetailFields(raw,account,{isInOut:1}));
+ assert.equal(fields['调整前待还金额'],'CNY 100.00');assert.equal(fields['调整后待还金额'],'CNY -76.92');assert.equal(fields['调整方向'],'待还减少');assert.equal(fields['差额收支处理'],'计入收入');
+ const hero=h.balanceAdjustmentHero(raw,account);assert.equal(hero.label,'待还金额调减');assert.equal(hero.value,'−CNY 176.92');assert.equal(JSON.stringify(raw),before);
 });

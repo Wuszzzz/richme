@@ -53,6 +53,6 @@ test('calendar removes duplicate currency joins without losing equal split detai
  const row={TransID:'T',TransDetailID:'one',AccountName:'美元',Currency:'USD',AmountIn:0,AmountOut:2,TransTime:'10:00:00'};
  const rows=c.calendarLedgerRows([row,{...row,RMBPrice:1.5},{...row,TransDetailID:'two'}]);
  assert.equal(rows.length,2);assert.match(c.calendarLedgerAmount(rows[0]),/USD 2/);assert.doesNotMatch(c.calendarLedgerAmount(rows[0]),/¥|CNY/);
- assert.equal(c.calendarLedgerAmount({...row,AmountIn:1,AmountOut:2}),'−USD 2<br>+USD 1');
+ assert.equal(c.calendarLedgerAmount({...row,AmountIn:1,AmountOut:2}),'<span class="expense-color">−USD 2</span><br><span class="income-color">+USD 1</span>');
  assert.equal(c.calendarLedgerAmount({...row,AmountIn:0,AmountOut:0}),'—');
 });

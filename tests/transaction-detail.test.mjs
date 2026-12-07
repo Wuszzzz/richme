@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const adjustmentSource=readFileSync(new URL('../web/balance-adjustment.js',import.meta.url),'utf8');
+const modernSource=readFileSync(new URL('../web/modern.js',import.meta.url),'utf8');
 const source=readFileSync(new URL('../web/interactions.js',import.meta.url),'utf8');
 function fixture({readRows=async table=>table==='Trans'?[{TransID:'T',TransDate:'2025-01-01',Status:0}]:[],readOperation=async()=>({id:'T',kind:'expense',amount:'1',revision:1}),writable=false}={}){
  let current=true,dialogs=0,form={elements:{},isConnected:true},returns=[],content='';
@@ -36,7 +37,7 @@ test('return navigation remains available after changing a transaction status',a
 test('wealth detail resolves the correct product, dividend destination and hero amount',async()=>{
  const f=fixture({readOperation:async()=>({kind:'wealth_dividend',account_id:'A',to_account_id:'A',object_id:'bank-product',fund_id:'bank-product',interest:'2.34',reinvest:true})});
  f.ctx.state.refs={Account:[{AccountID:'A',AccountName:'理财账户',AccountTypeID:15,Currency:'CNY'}],BankProduct:[{BankProductID:'bank-product',BankProductName:'稳健产品'}],Fund:[]};await f.ctx.loadTransaction('T');
- assert.match(f.content,/<dt>理财产品<\/dt><dd>稳健产品<\/dd>/);assert.match(f.content,/<dt>红利去向<\/dt><dd>红利再投<\/dd>/);assert.match(f.content,/<strong>2.34<\/strong>/);assert.doesNotMatch(f.content,/bank-product|<dt>基金<\/dt>|转入 \/ 资金账户/);
+ assert.match(f.content,/<dt>理财产品<\/dt><dd>稳健产品<\/dd>/);assert.match(f.content,/<dt>红利去向<\/dt><dd>红利再投<\/dd>/);assert.match(f.content,/<strong class="income-color">2.34<\/strong>/);assert.doesNotMatch(f.content,/bank-product|<dt>基金<\/dt>|转入 \/ 资金账户/);
 });
 
 test('zero holding targets remain visible and each investment family uses its own catalog',async()=>{
@@ -62,4 +63,12 @@ test('copying a managed amortization creates a new purpose and preserves the sou
 test('an unavailable adjustment row preserves the target as a marked summary without inventing a difference',async()=>{
  const f=fixture({readRows:async table=>{if(table==='Trans')return [{TransID:'T',TransDate:'2026-12-07',Status:0}];if(table==='TransReviseBalance')throw TypeError('offline');return []},readOperation:async()=>({id:'T',kind:'balance',amount:'14080',revision:1})});
  await f.ctx.loadTransaction('T');assert.match(f.content,/调整明细暂不可用/);assert.match(f.content,/调整后余额/);assert.doesNotMatch(f.content,/可用资金调增/);
+});
+
+test('detail colors follow income and expense while transfers and holding targets remain neutral',async()=>{
+ for(const [kind,amount,color]of [['income','100','income-color'],['expense','28','expense-color'],['income','0',''],['transfer','100',''],['fund_buy','100',''],['fund_adjust','100','']]){
+  const f=fixture({readOperation:async()=>({kind,amount})});await f.ctx.loadTransaction('T');assert.ok(f.content.includes('<strong'+(color?' class="'+color+'"':'')+'>'+amount+'</strong>'));
+ }
+ const f=fixture({readRows:async table=>table==='Trans'?[{TransID:'T',TransDate:'2026-12-07',Status:0}]:[{TranstypeName:'混合明细',Currency:'CNY',AmountIn:100,AmountOut:28},{TranstypeName:'无现金变动',AmountIn:0,AmountOut:0},{TranstypeName:'待核对',AmountIn:null,AmountOut:null}]});
+ vm.runInContext(modernSource,f.ctx);await f.ctx.loadTransaction('T');assert.match(f.content,/<b><span class="expense-color">−28<\/span><br><span class="income-color">\+100<\/span><\/b>/);assert.match(f.content,/<b>—<\/b>/);assert.match(f.content,/<b>待核对<\/b>/);
 });

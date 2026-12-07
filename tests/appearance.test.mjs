@@ -10,7 +10,7 @@ function fixture(){
  return {ctx,storage,styles,listeners,root,media,fields,modal,state,save:()=>save()};
 }
 test('appearance is isolated by account, uses system changes only in automatic mode and keeps values bounded',()=>{
- const h=fixture();assert.equal(h.root.dataset.theme,'light');h.storage.set('richme-appearance:U',JSON.stringify({mode:'system',colors:'income-red',textFont:'unsafe;body{}',numberFont:'tabular',icons:true}));h.media.matches=true;h.ctx.applyAppearance();assert.equal(h.root.dataset.theme,'dark');assert.equal(h.root.dataset.amountColors,'income-red');assert.equal(h.root.dataset.transactionIcons,'1');assert.ok(!h.styles['--font-text'].includes('unsafe'));h.media.matches=false;h.listeners.media();assert.equal(h.root.dataset.theme,'light');h.state.book.id='B';assert.equal(h.ctx.appearancePreferences().mode,'system');h.state.user.id='other';h.ctx.applyAppearance();assert.equal(h.root.dataset.theme,'light');assert.equal(h.root.dataset.amountColors,'income-green');
+ const h=fixture();assert.equal(h.root.dataset.theme,'light');h.storage.set('richme-appearance:U',JSON.stringify({mode:'system',colors:'income-red',textFont:'unsafe;body{}',numberFont:'tabular',icons:true}));h.media.matches=true;h.ctx.applyAppearance();assert.equal(h.root.dataset.theme,'dark');assert.equal(h.root.dataset.amountColors,'income-red');assert.equal(h.root.dataset.transactionIcons,'1');assert.ok(!h.styles['--font-text'].includes('unsafe'));h.media.matches=false;h.listeners.media();assert.equal(h.root.dataset.theme,'light');h.state.book.id='B';assert.equal(h.ctx.appearancePreferences().mode,'system');h.state.user.id='other';h.ctx.applyAppearance();assert.equal(h.root.dataset.theme,'light');assert.equal(h.root.dataset.amountColors,'income-red');
 });
 test('appearance preview cancels without persisting and save survives opening another book',()=>{
  const h=fixture();h.ctx.showAppearanceSettings();h.fields.appearance_mode.value='dark';h.fields.appearance_mode.onchange();assert.equal(h.root.dataset.theme,'dark');h.modal.close();assert.equal(h.root.dataset.theme,'light');assert.equal(h.storage.size,0);
@@ -21,4 +21,9 @@ test('failed local persistence keeps preferences and a login switch cannot save 
 });
 test('transaction icons follow explicit category IDs and escape symbols',()=>{
  const h=fixture();assert.equal(h.ctx.transactionSubjectMark({}), '');assert.equal(h.ctx.transactionSubjectMark({SubjectID:'missing'}),'');assert.match(h.ctx.transactionSubjectMark({SubjectID:'food'}),/&lt;食&gt;/);assert.doesNotMatch(h.ctx.transactionSubjectMark({SubjectID:'food'}),/<食>/);
+});
+test('default income is red and expense green in both themes; an explicit alternative remains available',()=>{
+ const h=fixture();assert.equal(h.ctx.appearancePreferences().colors,'income-red');assert.equal(h.ctx.appearanceTransactionColor('income'),'#df7469');assert.equal(h.ctx.appearanceTransactionColor('expense'),'#61bd7c');
+ h.storage.set('richme-appearance:U',JSON.stringify({mode:'dark'}));assert.equal(h.ctx.appearanceTransactionColor('income'),'#f29389');assert.equal(h.ctx.appearanceTransactionColor('expense'),'#7bcca2');
+ h.storage.set('richme-appearance:U',JSON.stringify({colors:'income-green'}));assert.equal(h.ctx.appearanceTransactionColor('income'),'#61bd7c');assert.equal(h.ctx.appearanceTransactionColor('expense'),'#df7469');
 });
