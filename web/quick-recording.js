@@ -25,7 +25,7 @@ function enhanceQuickRecordEntry(existing,kind){
  if(!quickRecordingMobile())return;
  $('#modal').classList.add('quick-record-entry');
  if(existing||$('#quickRecordBack'))return;
- $('#modalForm .record-form-heading').insertAdjacentHTML('afterbegin',quickRecordingHeader(true));
+ $('#modal .modal-head').insertAdjacentHTML('afterbegin',quickRecordingHeader(true));
  $('#quickRecordBack').onclick=()=>quickRecordingBack(['income','expense'].includes(kind)?'record-'+kind:'record-more');
 }
 function quickRecordingEnsure(options={}){if(!quickRecordingSession||quickRecordingSession.scope!==quickRecordingScope())quickRecordingSession={scope:quickRecordingScope(),options,entry:null};return quickRecordingSession}
@@ -34,7 +34,7 @@ function openQuickRecording(options={}){return quickRecordingGo('record-start',{
 function quickRecordingBack(panel='record-start'){
  if(appRouter.active?.recordBack)history.back();else quickRecordingGo(panel,{replace:true});
 }
-function quickRecordingHeader(back){return back?'<button type="button" id="quickRecordBack" class="quick-record-back">‹ <span>返回</span></button>':''}
+function quickRecordingHeader(back){return back?'<button type="button" id="quickRecordBack" class="dialog-back-button" aria-label="返回上一步"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11.5 5-5 5 5 5"/></svg></button>':''}
 function quickRecordingIcon(row){return row.emoji||({income:'↙',expense:'↗',transfer:'⇄',balance:'≋',refund:'↩',exchange:'⇄'})[row.kind]||({'债权':'🤝','债务':'💳','债券':'📜','信用卡交易':'💳','开放式基金':'📈','基金':'📈','上市证券':'📊','保险':'🛡️','银行存取款':'🏦','网络账户交易':'📱','账单导入':'📥','批量记账模版':'🧾'})[row.parent]||'＋'}
 function quickRecordingDirectionIcon(kind){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h15a1 1 0 0 1 1 1v11H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12v3"/><path d="M16 11h5v5h-5a2.5 2.5 0 0 1 0-5Z"/><path d="M7 12h5"/>'+(kind==='income'?'<path d="M9.5 9.5v5"/>':'')+'</svg>'}
 function quickRecordingBusinessIcon(row){
@@ -64,7 +64,8 @@ async function showQuickRecordingPage(panel,{reset=false,options={}}={}){
  }
  if(panel==='record-entry')panel='record-start';
  const configuring=panel==='record-shortcuts',category=['record-expense','record-income'].includes(panel),kind=panel==='record-income'?'income':'expense',title=configuring?'配置快捷记账':category?'选择'+(kind==='income'?'收入':'支出')+'项目':panel==='record-more'?'更多记账':'记一笔';
- dialog(title,quickRecordingHeader(panel!=='record-start')+'<div id="quickRecordContent"></div>',async()=>{});
+ dialog(title,'<div id="quickRecordContent"></div>',async()=>{});
+ if(panel!=='record-start')$('#modal .modal-head').insertAdjacentHTML('afterbegin',quickRecordingHeader(true));
  $('#modal').classList.add('quick-record-dialog');
  const form=$('#modalForm'),content=$('#quickRecordContent'),footer=form.querySelector('.modal-buttons');
  const valid=()=>context.current()&&form.isConnected&&$('#modalForm')===form;
