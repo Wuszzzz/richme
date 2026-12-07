@@ -21,7 +21,6 @@
 .quick-record-categories b{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.quick-record-categories small{max-width:100%;font-size:10px;line-height:1.4;color:var(--muted,#8995a6);overflow-wrap:anywhere}.quick-record-category-icon{font-size:25px;line-height:31px}
 .quick-record-categories>.empty{grid-column:1/-1}.quick-record-pager{display:flex;align-items:center;justify-content:flex-end;gap:9px;font-size:12px;color:var(--muted,#8e99aa);padding-block:18px 4px}.quick-record-pager button{min-height:44px;font-size:12px}
 .quick-record-option input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;accent-color:var(--blue)}
-.quick-record-back{display:inline-flex;align-self:flex-start;gap:6px;align-items:center;min-height:44px;border:0;background:transparent;padding:0 10px 0 0;color:var(--blue);font-size:20px}.quick-record-back span{font-size:13px}.quick-record-dialog #quickRecordBack{margin-bottom:10px}
 .quick-record-dialog .modal-buttons{justify-content:space-between;align-items:center;gap:12px}.quick-record-dialog .modal-buttons button{min-height:46px}.quick-record-dialog #quickRecordSelected{font-size:12px;color:var(--muted,#8a96a6)}
 .record-extras{border-top:1px solid var(--line,#edf0f5);border-bottom:1px solid var(--line,#edf0f5);margin:16px 0;padding-block:4px}
 .record-extras>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;list-style:none;color:var(--text,#536073);font-size:13px}.record-extras>summary::-webkit-details-marker{display:none}.record-extras>summary::after{content:'＋';font-size:18px;color:var(--muted,#8e9aad)}.record-extras[open]>summary::after{content:'−'}.record-extras>div{padding:10px 0 14px}.record-extras small{color:var(--muted,#8e9aad);font-size:11px}
@@ -29,10 +28,6 @@
 .quick-record-shortcut-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:8px;row-gap:20px;align-items:start}
 .quick-record-tile{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;width:100%;padding:4px 0;border:0;background:transparent;text-align:center;color:var(--text,#303948);border-radius:12px}
 .quick-record-tile-icon{width:50px;height:50px;display:grid;place-items:center;border-radius:16px;background:var(--surface-soft,#f4f6f9);color:var(--text,#546273);font-size:25px}.quick-record-tile-icon svg{width:25px;height:25px}.quick-record-tile b{font-size:12px;font-weight:500;line-height:1.5;overflow-wrap:anywhere;max-width:100%}.quick-record-tile small{display:block;max-width:100%;font-size:9px;color:var(--muted,#8c97a8);line-height:1.45;overflow-wrap:anywhere;margin-top:-5px}.quick-record-tile-more .quick-record-tile-icon{background:#edf3fc;color:#6683b0}
-#modal.quick-record-start .modal-head{border-bottom:0;padding-bottom:8px;min-height:58px}#modal.quick-record-start .modal-head h2{font-size:20px;font-weight:600}
-#modal.quick-record-start .quick-record-directions{gap:12px;margin:0 0 22px}#modal.quick-record-start .quick-record-directions button{min-height:82px;flex-direction:row;align-items:center;gap:12px;padding:16px;border:0;border-radius:16px;background:#faf5f1}#modal.quick-record-start .quick-record-directions [data-quick-direction=income]{background:#f1f6fc}
-#modal.quick-record-start .quick-record-directions button>span{background:transparent;border-radius:0;width:28px;height:28px;color:#b98669}#modal.quick-record-start .quick-record-directions [data-quick-direction=income]>span{color:#608cc1}#modal.quick-record-start .quick-record-directions svg{width:28px;height:28px}#modal.quick-record-start .quick-record-directions b{font-size:18px;font-weight:600}#modal.quick-record-start .quick-record-directions i{font-size:19px;font-style:normal;margin-left:auto;color:#acb3bf}
-#modal.quick-record-start .quick-record-shortcut-heading{margin-bottom:12px}#modal.quick-record-start .quick-record-shortcut-heading h3{font-size:12px;font-weight:500;color:var(--muted,#8c97a8)}#modal.quick-record-start .quick-record-shortcut-heading button{font-size:11px;color:var(--muted,#8290a4)}
 @media(max-width:760px){
  #modal:is(.quick-record-dialog,.quick-record-entry){inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0;padding:0;overflow:auto;overscroll-behavior:contain;background:var(--surface,#fff)}
  #modal:is(.quick-record-dialog,.quick-record-entry)>.modal-head{position:sticky;top:0;z-index:5;margin:0;padding:calc(14px + env(safe-area-inset-top)) 20px 14px;min-height:66px;border-bottom:1px solid var(--line,#edf0f5);background:var(--surface,#fff)}
@@ -49,3 +44,49 @@
  #modal.quick-record-start>#modalForm{min-height:0;padding:8px 22px calc(24px + env(safe-area-inset-bottom));display:block}
  #modal.quick-record-start #quickRecordContent{padding:0}
 }
+
+/* The entry sheet uses the same white cards and accent colors as the dashboard. */
+#modal.quick-record-start{background:var(--canvas)}
+#modal.quick-record-start .modal-head{border-bottom:0;background:var(--canvas);padding-bottom:10px;min-height:58px}
+#modal.quick-record-start .modal-head h2{font-size:20px;font-weight:600}
+#modal.quick-record-start .quick-record-directions{gap:12px;margin:0 0 22px}
+#modal.quick-record-start .quick-record-directions button{flex-direction:row;align-items:center;gap:12px;min-height:80px;padding:16px;border:0;border-radius:16px;background:var(--surface);box-shadow:0 2px 7px #263b6003}
+#modal.quick-record-start .quick-record-directions button>span{width:38px;height:38px;flex:none;border-radius:50%;color:white;background:var(--red,#df7469)}
+#modal.quick-record-start .quick-record-directions [data-quick-direction=income]>span{background:var(--green,#61bd7c);color:white}
+#modal.quick-record-start .quick-record-directions svg{width:23px;height:23px}
+#modal.quick-record-start .quick-record-directions b{font-size:17px;font-weight:550;color:var(--ink)}
+#modal.quick-record-start .quick-record-directions i{display:none}
+#modal.quick-record-start .quick-record-shortcut-heading{margin-bottom:12px}
+#modal.quick-record-start .quick-record-shortcut-heading h3{font-size:12px;font-weight:500;color:var(--muted)}
+#modal.quick-record-start .quick-record-shortcut-heading button{font-size:12px;color:var(--blue);min-height:44px}
+#modal.quick-record-start .quick-record-shortcut-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#modal.quick-record-start .quick-record-tile{background:var(--surface);padding:13px 6px;min-height:97px;border-radius:15px;gap:9px}
+#modal.quick-record-start .quick-record-tile-icon{width:38px;height:38px;border-radius:50%;background:#4389dc;color:#fff;font-size:23px}
+#modal.quick-record-start .quick-record-tile-icon svg{width:22px;height:22px}
+#modal.quick-record-start .quick-record-tile-more .quick-record-tile-icon{background:#f1bf45;color:#fff}
+#modal.quick-record-start .quick-record-tile b{font-size:12px;line-height:1.5}
+#modal.quick-record-start .quick-record-tile small{font-size:9px;line-height:1.5}
+#modal.quick-record-start .quick-record-tile:hover,#modal.quick-record-start .quick-record-directions button:hover{background:color-mix(in srgb,var(--blue) 4%,var(--surface))}
+#modal.quick-record-dialog .quick-record-categories button{border:0;background:transparent;min-height:106px;padding:12px 4px;gap:8px}
+#modal.quick-record-dialog .quick-record-categories .quick-record-category-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--control-fill,#f2f4f7);font-size:25px}
+#modal.quick-record-dialog :is(.quick-record-item,.quick-record-option){border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:68px;padding:12px 0;background:transparent}
+#modal.quick-record-dialog :is(.quick-record-item,.quick-record-categories button):hover{background:var(--control-fill)}
+/* More is a two-level popup. Every page fits a bounded set of groups or actions. */
+#modal.quick-record-more-dialog{width:min(560px,calc(100vw - 32px));height:fit-content;max-height:min(640px,calc(100dvh - 32px));border-radius:22px;background:var(--surface);padding:0;overflow:auto;inset:0;margin:auto}
+#modal.quick-record-more-dialog>.modal-head{position:static;min-height:66px;padding:12px 18px;margin:0;background:var(--surface);border-bottom:1px solid var(--line)}
+#modal.quick-record-more-dialog>.modal-head h2{font-size:18px}
+#modal.quick-record-more-dialog>#modalForm{display:block;min-height:0;padding:18px;margin:0}
+#modal.quick-record-more-dialog #quickRecordContent{padding:0}
+.quick-record-more-caption{margin:0 0 18px;color:var(--muted);font-size:12px;line-height:1.6}
+.quick-record-business-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;align-items:start}
+.quick-record-business-grid>button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;min-height:78px;padding:6px 4px;border:0;border-radius:13px;background:transparent;color:var(--ink);text-align:center}
+.quick-record-business-grid>button:hover{background:var(--canvas)}
+.quick-record-business-symbol{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--business-accent);color:white}
+.quick-record-business-symbol svg{width:23px;height:23px}
+.quick-record-business-grid b{font-size:12px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
+.quick-record-business-grid small{font-size:10px;color:var(--muted);line-height:1.2;margin-top:-4px}
+.quick-record-more-pager{display:flex;justify-content:center;align-items:center;gap:15px;font-size:12px;color:var(--muted)}
+.quick-record-more-pager:not(:empty){margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.quick-record-more-pager button{min-height:40px;padding:8px 12px;border:0;background:var(--canvas);color:var(--ink);font-size:12px;border-radius:9px}
+.quick-record-more-pager button:disabled{opacity:.35}
+@media(max-width:360px){#modal.quick-record-start .quick-record-shortcut-list{grid-template-columns:repeat(3,minmax(0,1fr))}#modal.quick-record-start .quick-record-directions button{gap:9px;padding:13px}#modal.quick-record-start .quick-record-directions b{font-size:16px}.quick-record-business-grid>button{min-height:78px;gap:7px;padding:7px 3px}.quick-record-business-symbol{width:36px;height:36px}#modal.quick-record-more-dialog>#modalForm{padding:14px}.quick-record-more-caption{margin-bottom:10px}}

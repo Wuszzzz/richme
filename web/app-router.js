@@ -3,7 +3,7 @@
 // Only navigation belongs in the URL/history. Form values, passwords and keys do not.
 const appRouter={ready:false,active:null,panel:'',panelTask:null,restoring:0,pending:null,processing:false,processingHash:'',rollback:null,suppressedCloses:0,scrollFrame:0,idleWaiters:[]};
 function appPanelDefinitions(){return {
- ...Object.fromEntries(['start','more','shortcuts','expense','income','entry'].map(page=>['record-'+page,{module:'*',open:params=>showQuickRecordingPage('record-'+page,params)}])),
+ ...Object.fromEntries(['start','more','more-group','shortcuts','expense','income','entry'].map(page=>['record-'+page,{module:'*',open:params=>showQuickRecordingPage('record-'+page,params)}])),
  'book-profile':{module:'settings',open:()=>showBookProfile()},
  'templates':{module:'settings',open:()=>showBatchTemplatePicker()},
  'attachments':{module:'settings',open:()=>showAttachmentWorkspace()},

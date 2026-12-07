@@ -27,3 +27,8 @@ test('daily category shortcuts pin the concrete leaf and preserve its parent and
  const rows=ctx.quickRecordingItems();assert.equal(rows.find(row=>row.id==='subject:parent'),undefined);assert.equal(rows.find(row=>row.id==='subject:lunch').parent,'支出项目 · 餐饮');
  data.set('richme-recording:U:B',JSON.stringify({quickRecording:['subject:lunch']}));const shortcut=ctx.quickRecordingShortcuts()[0];assert.equal(shortcut.kind,'expense');assert.equal(shortcut.category_id,'lunch');assert.equal(ctx.quickRecordingIcon(shortcut),'🍜');
 });
+test('more groups every business leaf once and keeps daily category shortcuts out of the business hierarchy',()=>{
+ const {ctx}=fixture(),items=ctx.quickRecordingItems(undefined,[{kind:'fund_convert',name:'基金转换',group:'投资'},{kind:'futures_open',name:'期货开仓',group:'期货'}]);items.push({id:'subject:test',kind:'expense',category_id:'test',parent:'支出项目',name:'测试'});
+ const groups=ctx.quickRecordingGroupTree(items),leaves=groups.flatMap(group=>Array.from(group.items));assert.equal(leaves.length,items.length-1);assert.equal(new Set(leaves.map(row=>row.id)).size,leaves.length);
+ assert.ok(groups.find(group=>group.name==='债权').items.some(row=>row.kind==='debt_lend'));assert.ok(groups.find(group=>group.name==='债务').items.some(row=>row.kind==='debt_repay'));assert.ok(groups.find(group=>group.name==='基金').items.some(row=>row.kind==='fund_convert'));assert.ok(groups.find(group=>group.name==='债券').items.some(row=>row.kind==='bond_buy'));assert.ok(groups.find(group=>group.name==='期货').items.some(row=>row.kind==='futures_open'));
+});

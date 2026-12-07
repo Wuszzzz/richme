@@ -81,7 +81,7 @@ function restoreAccountBrowserScroll(current){
 }
 function accountBrowserHTML(){
  captureAccountBrowserScroll();const view=accountBrowserView();
- return '<section class="card fund-account-browser" data-browser-context="'+esc(accountBrowserContext())+'"><div class="fund-browser-head"><h2>账户</h2>'+(writable()?'<button type="button" id="fundAddAccount" aria-label="添加账户">＋</button>':'')+'</div><input type="search" id="fundAccountSearch" aria-label="搜索账户" placeholder="搜索账户" value="'+esc(view.search)+'"><label class="fund-check"><input type="checkbox" id="fundShowHidden" '+(view.showHidden?'checked':'')+'> 显示隐藏账户</label><div id="fundAccountGroups"></div><button type="button" id="fundAllAccounts" class="fund-all-accounts">全部账户与资产 ›</button></section>';
+ return '<section class="card fund-account-browser" data-browser-context="'+esc(accountBrowserContext())+'"><div class="fund-browser-head"><h2>账户</h2>'+(writable()?'<button type="button" id="fundAddAccount" aria-label="添加账户">＋</button>':'')+'</div><div class="fund-browser-filters"><input type="search" id="fundAccountSearch" aria-label="搜索账户" placeholder="搜索账户" value="'+esc(view.search)+'"><label class="fund-check"><input type="checkbox" id="fundShowHidden" '+(view.showHidden?'checked':'')+'> 显示隐藏账户</label></div><div id="fundAccountGroups"></div><button type="button" id="fundAllAccounts" class="fund-all-accounts">全部账户与资产 ›</button></section>';
 }
 function renderAccountBrowserGroups(accounts,current){
  const view=accountBrowserView(),query=view.search.normalize('NFKC').toLowerCase().trim(),refs=new Map((state.refs.Account||[]).map(a=>[a.AccountID,a]));

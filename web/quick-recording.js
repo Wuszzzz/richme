@@ -16,11 +16,45 @@ function quickRecordingShortcuts(items=quickRecordingItems(),preferences=recordi
  const ids=Array.isArray(preferences.quickRecording)?preferences.quickRecording:[],byID=new Map(items.map(row=>[row.id,row]));
  return [...new Set(ids.filter(id=>typeof id==='string'))].map(id=>byID.get(id)).filter(row=>row&&(row.category_id||!['expense','income'].includes(row.kind))).slice(0,12);
 }
+function quickRecordingBusinessGroup(row){
+ if(row.category_id)return '';
+ const kind=row.kind||'';
+ if(row.action==='import')return '账单导入';if(row.action==='batch')return '批量模板';
+ if(/^(card_|installment_|exchange_repay)/.test(kind))return '信用卡';
+ if(['debt_lend','prepay','advance','debt_collect','reimburse','receivable_writeoff','receivable_accrue','receivable_clear','debt_collect_early'].includes(kind))return '债权';
+ if(['debt_borrow','prereceive','debt_repay','debt_writeoff','payable_accrue','payable_clear','debt_repay_early'].includes(kind))return '债务';
+ for(const [prefix,name]of [['security_','证券'],['fund_','基金'],['money_','货币基金'],['wealth_','理财'],['bond_','债券'],['insurance_','保险'],['item_','物品资产'],['futures_','期货']])if(kind.startsWith(prefix))return name;
+ if(/^(asset_|metal_|crypto_)/.test(kind))return '其他投资';
+ if(['transfer','exchange','recharge','cashdraw','deposit','withdraw','balance'].includes(kind))return '转账与资金';
+ if(['income','expense','split','amortize_expense','amortize_income','refund','interest_income','investment_fee'].includes(kind))return '日常收支';
+ return ({'收支':'日常收支','借贷':'借贷其他','物品':'物品资产','投资':'其他投资','存款':'转账与资金'})[row.parent]||row.parent||'其他业务';
+}
+function quickRecordingGroupTree(items){
+ const groups=new Map();for(const item of items){const name=quickRecordingBusinessGroup(item);if(!name)continue;if(!groups.has(name))groups.set(name,{name,items:[]});groups.get(name).items.push(item)}
+ const order=['日常收支','转账与资金','信用卡','债权','债务','保险','证券','基金','理财','债券','货币基金','其他投资','物品资产','期货','批量模板','账单导入'];
+ return [...groups.values()].sort((a,b)=>(order.includes(a.name)?order.indexOf(a.name):99)-(order.includes(b.name)?order.indexOf(b.name):99));
+}
 function quickRecordingCategories(kind,rows=state.refs.Subject||[]){
  const type=kind==='income'?1:2,parents=new Set(rows.filter(row=>!row.isDeleted).map(row=>row.SubjectFID));
  return rows.filter(row=>!row.isDeleted&&!row.isHide&&Number(row.SubjectType)===type&&!parents.has(row.SubjectID)).sort(categoryCompare);
 }
 function quickRecordingScope(){return state.user?.id+':'+state.book?.id}
+function bindQuickRecordingBackdrop(modal){
+ if(modal.dataset.quickBackdropBound)return;
+ modal.dataset.quickBackdropBound='1';let start=null;
+ const outside=event=>{const rect=modal.getBoundingClientRect();return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom};
+ const active=()=>modal.open&&modal.classList.contains('quick-record-start');
+ modal.addEventListener('pointerdown',event=>{
+  start=active()&&event.target===modal&&event.isPrimary!==false&&event.button===0&&outside(event)?{x:event.clientX,y:event.clientY,form:$('#modalForm')}:null;
+ });
+ modal.addEventListener('pointercancel',()=>start=null);
+ modal.addEventListener('close',()=>start=null);
+ modal.addEventListener('click',event=>{
+  const origin=start;start=null;
+  if(!origin||!active()||event.target!==modal||origin.form!==$('#modalForm')||!outside(event)||Math.hypot(event.clientX-origin.x,event.clientY-origin.y)>8)return;
+  event.preventDefault();event.stopPropagation();requestModalClose().catch(notice);
+ });
+}
 function enhanceQuickRecordEntry(existing,kind){
  if(!quickRecordingMobile())return;
  $('#modal').classList.add('quick-record-entry');
@@ -40,6 +74,36 @@ function quickRecordingDirectionIcon(kind){return '<svg viewBox="0 0 24 24" fill
 function quickRecordingBusinessIcon(row){
  const paths=row.kind==='transfer'||row.kind==='exchange'?'<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>':/debt|receivable|payable|prepay|advance|reimburse/.test(row.kind||'')?'<path d="M8 7h8M8 12h5M8 17h8"/><rect x="4" y="3" width="16" height="18" rx="3"/>':/fund|security|bond|wealth|money/.test(row.kind||'')?'<path d="M4 4v16h16M7 14l4-5 4 3 5-7"/>':'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>';
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
+}
+function quickRecordingGroupIcon(name){
+ const paths={
+  '日常收支':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  '转账与资金':'<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',
+  '信用卡':'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
+  '债权':'<path d="m3 12 4-5 5 2 5-2 4 5-5 6-4-2-4 2-5-6ZM7 7l5 6 3-3M7 14l3 3"/>',
+  '债务':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h6M9 18h3"/>',
+  '保险':'<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
+  '证券':'<path d="M4 4v16h16M7 14l4-5 4 3 5-7"/>',
+  '基金':'<path d="M4 19V9h4v10M10 19V4h4v15M16 19v-7h4v7"/>',
+  '理财':'<path d="M3 20h18M5 16V9m5 7V9m4 7V9m5 7V9M3 7l9-4 9 4H3Z"/>',
+  '债券':'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h4m3 3 2 2 3-4"/>',
+  '账单导入':'<path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/>',
+  '批量模板':'<rect x="7" y="3" width="13" height="15" rx="2"/><path d="M4 7v14h12M11 7h5M11 11h5"/>'
+ };
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||'<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>')+'</svg>';
+}
+function showQuickRecordingMore(items,session,child){
+ const groups=quickRecordingGroupTree(items),group=child&&groups.find(row=>row.name===session.moreGroup),rows=group?group.items:groups,content=$('#quickRecordContent'),footer=$('#modalForm .modal-buttons'),pageSize=window.innerHeight<700?6:12;let page=0;
+ $('#modal').classList.add('quick-record-more-dialog');$('#modalTitle').textContent=group?group.name:'选择记账类型';
+ content.innerHTML='<p class="quick-record-more-caption">'+(group?'选择要办理的项目':'先选大类，再选具体项目')+'</p><div class="quick-record-business-grid" id="quickRecordBusinessGrid"></div><div class="quick-record-more-pager" id="quickRecordMorePager"></div>';
+ footer.remove();const draw=()=>{
+  const selected=rows.slice(page*pageSize,(page+1)*pageSize);
+  $('#quickRecordBusinessGrid').innerHTML=selected.map((row,index)=>'<button type="button" '+(group?'data-more-item="'+esc(row.id)+'"':'data-more-group="'+esc(row.name)+'"')+' style="--business-accent:'+['#4389dc','#df7469','#62b574','#dab043'][(page*pageSize+index)%4]+'"><span class="quick-record-business-symbol">'+(group?quickRecordingBusinessIcon(row):quickRecordingGroupIcon(row.name))+'</span><b>'+esc(row.name)+'</b>'+(group?'':'<small>'+row.items.length+' 项</small>')+'</button>').join('');
+  content.querySelectorAll('[data-more-group]').forEach(button=>button.onclick=()=>{session.moreGroup=button.dataset.moreGroup;quickRecordingGo('record-more-group')});
+  content.querySelectorAll('[data-more-item]').forEach(button=>button.onclick=()=>quickRecordingActivate(rows.find(row=>row.id===button.dataset.moreItem)).catch(notice));
+  const pages=Math.ceil(rows.length/pageSize);$('#quickRecordMorePager').innerHTML=pages>1?'<button type="button" data-more-prev '+(!page?'disabled':'')+'>上一页</button><span>'+(page+1)+' / '+pages+'</span><button type="button" data-more-next '+(page+1===pages?'disabled':'')+'>下一页</button>':'';
+  const prev=content.querySelector('[data-more-prev]'),next=content.querySelector('[data-more-next]');if(prev)prev.onclick=()=>{page--;draw()};if(next)next.onclick=()=>{page++;draw()};
+ };draw();
 }
 function quickRecordingItemHTML(row,configure=false,selected=new Set()){
  const content='<span class="quick-record-icon" aria-hidden="true">'+esc(quickRecordingIcon(row))+'</span><span class="quick-record-item-name"><b>'+esc(row.name)+'</b><small class="quick-record-parent">'+esc(row.parent)+'</small></span>';
@@ -70,8 +134,10 @@ async function showQuickRecordingPage(panel,{reset=false,options={}}={}){
  const form=$('#modalForm'),content=$('#quickRecordContent'),footer=form.querySelector('.modal-buttons');
  const valid=()=>context.current()&&form.isConnected&&$('#modalForm')===form;
  const back=$('#quickRecordBack');if(back)back.onclick=()=>quickRecordingBack();
+ if(['record-more','record-more-group'].includes(panel)){showQuickRecordingMore(items,session,panel==='record-more-group');return}
  if(panel==='record-start'){
   $('#modal').classList.add('quick-record-start');
+  bindQuickRecordingBackdrop($('#modal'));
   content.innerHTML='<div class="quick-record-directions"><button type="button" data-quick-direction="expense"><span aria-hidden="true">'+quickRecordingDirectionIcon('expense')+'</span><b>支出</b><i aria-hidden="true">›</i></button><button type="button" data-quick-direction="income"><span aria-hidden="true">'+quickRecordingDirectionIcon('income')+'</span><b>收入</b><i aria-hidden="true">›</i></button></div><div class="quick-record-shortcut-heading"><h3>快捷记账</h3><button type="button" id="quickRecordConfigure">配置快捷记账</button></div><div class="quick-record-shortcut-list">'+quickRecordingShortcuts(items).map(row=>'<button type="button" data-quick-item="'+esc(row.id)+'" class="quick-record-tile"><span class="quick-record-tile-icon" aria-hidden="true">'+(row.emoji?esc(row.emoji):quickRecordingBusinessIcon(row))+'</span><b>'+esc(row.name)+'</b>'+(row.parent!=='日常记账'?'<small>'+esc(row.parent)+'</small>':'')+'</button>').join('')+'<button type="button" id="quickRecordMore" class="quick-record-tile quick-record-tile-more"><span class="quick-record-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 6h4M5 12h4M5 18h4M15 6h4M15 12h4M15 18h4"/></svg></span><b>更多</b><small>其他收支项</small></button></div>';
   content.querySelectorAll('[data-quick-direction]').forEach(button=>button.onclick=()=>quickRecordingGo('record-'+button.dataset.quickDirection));
   $('#quickRecordConfigure').onclick=()=>quickRecordingGo('record-shortcuts');$('#quickRecordMore').onclick=()=>quickRecordingGo('record-more');

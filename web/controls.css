@@ -7,7 +7,8 @@ html[data-theme=dark]{--control-fill:#243142;--control-hover:#2e3d51;--control-i
 :is(dialog .modal-buttons,.picker-footer,.memo-footer,.toolbar,.account-quick-actions,.fund-context-actions,.setup-actions) button.danger{color:var(--red,#c45d59);background:transparent}
 :is(dialog .modal-buttons,.picker-footer,.memo-footer,.toolbar,.account-quick-actions,.fund-context-actions,.setup-actions) button:disabled{opacity:.45;cursor:default}
 dialog .modal-buttons{align-items:center;gap:10px}dialog .modal-buttons>button.primary{min-width:108px}
-html :is(.modal-head,.picker-heading,.dialog-select-heading)>button:is(.dialog-icon-button,.dialog-back-button),html button.dialog-back-button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;min-width:40px;min-height:40px;margin:0;padding:10px;border:0;border-radius:50%;background:transparent;color:var(--muted);box-shadow:none;line-height:1;position:static;float:none}
+html :is(.modal-head,.picker-heading,.dialog-select-heading){align-items:center}
+html :is(.modal-head,.picker-heading,.dialog-select-heading)>button:is(.dialog-icon-button,.dialog-back-button),html button.dialog-back-button{display:inline-flex;align-items:center;justify-content:center;align-self:center;flex:none;width:40px;height:40px;min-width:40px;min-height:40px;margin:0;padding:10px;border:0;border-radius:50%;background:transparent;color:var(--muted);box-shadow:none;line-height:1;position:static;float:none}
 html :is(.modal-head,.picker-heading,.dialog-select-heading)>button:is(.dialog-icon-button,.dialog-back-button):hover{background:var(--control-fill);color:var(--ink)}
 html :is(.dialog-icon-button,.dialog-back-button)>svg{display:block;width:20px;height:20px;flex:none}
 html :is(.modal-head,.picker-heading,.dialog-select-heading)>.dialog-back-button{color:var(--ink);margin-left:-8px}
@@ -22,19 +23,6 @@ html .modal-head>.dialog-dismiss-button{margin-left:auto}
 .memo-footer>[data-memo-close]{display:none}
 html button.return-button:not(.dialog-back-button){border:0;box-shadow:none;background:transparent;color:var(--muted);border-radius:var(--control-radius);padding-inline:8px;font-size:13px}
 html button.return-button:not(.dialog-back-button):hover{background:var(--control-fill);color:var(--ink)}
-/* The opening sheet is a short action list with quiet secondary controls. */
-#modal.quick-record-start .quick-record-directions button{background:var(--control-fill);border-radius:14px;min-height:72px;gap:10px;padding:16px}
-#modal.quick-record-start .quick-record-directions [data-quick-direction=income]{background:var(--control-fill)}
-#modal.quick-record-start .quick-record-directions button>span{color:var(--ink);width:24px;height:24px}
-#modal.quick-record-start .quick-record-directions [data-quick-direction=income]>span{color:var(--ink)}
-#modal.quick-record-start .quick-record-directions b{font-size:17px}#modal.quick-record-start .quick-record-directions i{display:none}
-#modal.quick-record-start .quick-record-directions button:hover{background:var(--control-hover)}
-#modal.quick-record-start .quick-record-tile-icon{background:var(--control-fill);color:var(--control-ink);width:46px;height:46px;border-radius:14px}
-#modal.quick-record-start .quick-record-tile-more .quick-record-tile-icon{background:var(--control-fill);color:var(--control-ink)}
-#modal.quick-record-dialog .quick-record-categories button{border:0;background:transparent;border-radius:12px;min-height:106px;padding:12px 4px;gap:8px}
-#modal.quick-record-dialog .quick-record-categories .quick-record-category-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:var(--control-fill);font-size:25px}
-#modal.quick-record-dialog :is(.quick-record-item,.quick-record-option){border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:68px;padding:12px 0;background:transparent}
-#modal.quick-record-dialog :is(.quick-record-item,.quick-record-categories button):hover{background:var(--control-fill)}
 html[data-theme=dark] :is(dialog .modal-buttons,.picker-footer,.memo-footer,.toolbar,.account-quick-actions,.fund-context-actions,.setup-actions) button:not(.primary,.danger,.dialog-icon-button,.dialog-back-button){background:var(--control-fill);color:var(--control-ink)}
 @media(max-width:760px){dialog .modal-buttons>button,.picker-footer>button{min-height:46px;font-size:14px}html button.dialog-back-button{width:44px;height:44px;min-width:44px;min-height:44px}}
 @media(prefers-reduced-motion:reduce){dialog .modal-buttons button{transition:none}}
