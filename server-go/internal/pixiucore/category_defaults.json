@@ -1,0 +1,1023 @@
+{
+  "version": "1",
+  "categories": [
+    {
+      "name": "伙食",
+      "icon": "🍚",
+      "pinyin": "HS",
+      "type": 2,
+      "children": [
+        {
+          "name": "早餐",
+          "icon": "🍳",
+          "pinyin": "ZC"
+        },
+        {
+          "name": "午餐",
+          "icon": "🍱",
+          "pinyin": "WC"
+        },
+        {
+          "name": "晚餐",
+          "icon": "🥘",
+          "pinyin": "WC"
+        },
+        {
+          "name": "宵夜",
+          "icon": "🍢",
+          "pinyin": "XY"
+        }
+      ]
+    },
+    {
+      "name": "工薪收入",
+      "icon": "🏛",
+      "pinyin": "GXSR",
+      "type": 1,
+      "children": [
+        {
+          "name": "工资",
+          "icon": "🏢",
+          "pinyin": "GZ"
+        },
+        {
+          "name": "个人所得税",
+          "icon": "🏛",
+          "pinyin": "GRSDS"
+        },
+        {
+          "name": "年终奖",
+          "icon": "🤩",
+          "pinyin": "NZJ"
+        },
+        {
+          "name": "奖金",
+          "icon": "🤑",
+          "pinyin": "JJ"
+        },
+        {
+          "name": "补贴",
+          "icon": "🥳",
+          "pinyin": "BT"
+        },
+        {
+          "name": "公积金",
+          "icon": "🏠",
+          "pinyin": "GJJ"
+        }
+      ]
+    },
+    {
+      "name": "其他收入",
+      "icon": "🐑",
+      "pinyin": "QTSR",
+      "type": 1,
+      "children": [
+        {
+          "name": "版税",
+          "icon": "📕",
+          "pinyin": "BS"
+        },
+        {
+          "name": "礼金",
+          "icon": "🧧",
+          "pinyin": "LJ"
+        },
+        {
+          "name": "红包",
+          "icon": "🧧",
+          "pinyin": "HB"
+        },
+        {
+          "name": "网络薅羊毛",
+          "icon": "🐑",
+          "pinyin": "WLHYM"
+        }
+      ]
+    },
+    {
+      "name": "饮料",
+      "icon": "🥤",
+      "pinyin": "YL",
+      "type": 2,
+      "children": [
+        {
+          "name": "水",
+          "icon": "🧊",
+          "pinyin": "S"
+        },
+        {
+          "name": "汽水",
+          "icon": "🍸",
+          "pinyin": "QS"
+        },
+        {
+          "name": "茶饮",
+          "icon": "🍵",
+          "pinyin": "CY"
+        },
+        {
+          "name": "咖啡",
+          "icon": "☕️",
+          "pinyin": "KF"
+        },
+        {
+          "name": "果汁椰汁",
+          "icon": "🧉",
+          "pinyin": "GZYZ"
+        },
+        {
+          "name": "牛奶乳饮",
+          "icon": "🥛",
+          "pinyin": "NNRY"
+        },
+        {
+          "name": "酒",
+          "icon": "🍾",
+          "pinyin": "J"
+        },
+        {
+          "name": "功能饮料",
+          "icon": "🍯",
+          "pinyin": "GNYL"
+        },
+        {
+          "name": "仙草凉茶",
+          "icon": "🧋",
+          "pinyin": "XCLC"
+        }
+      ]
+    },
+    {
+      "name": "零食",
+      "icon": "🍿",
+      "pinyin": "LS",
+      "type": 2,
+      "children": [
+        {
+          "name": "水果",
+          "icon": "🍊",
+          "pinyin": "SG"
+        },
+        {
+          "name": "坚果",
+          "icon": "🥜",
+          "pinyin": "JG"
+        },
+        {
+          "name": "膨化烘焙",
+          "icon": "🥧",
+          "pinyin": "PHHB"
+        },
+        {
+          "name": "煎炸烧烤",
+          "icon": "🍢",
+          "pinyin": "JZSK"
+        },
+        {
+          "name": "甜品",
+          "icon": "🍨",
+          "pinyin": "TP"
+        },
+        {
+          "name": "糖果巧克力",
+          "icon": "🍫",
+          "pinyin": "TGQKL"
+        },
+        {
+          "name": "冰淇淋冷饮",
+          "icon": "🍦",
+          "pinyin": "BQLLY"
+        },
+        {
+          "name": "卤味泡爪",
+          "icon": "🍗",
+          "pinyin": "LWPZ"
+        },
+        {
+          "name": "小吃特产",
+          "icon": "🫔",
+          "pinyin": "XCTC"
+        }
+      ]
+    },
+    {
+      "name": "食材",
+      "icon": "🥩",
+      "pinyin": "SC",
+      "type": 2,
+      "children": [
+        {
+          "name": "蔬菜瓜果",
+          "icon": "🥬",
+          "pinyin": "SCGG"
+        },
+        {
+          "name": "肉禽",
+          "icon": "🥩",
+          "pinyin": "RQ"
+        },
+        {
+          "name": "蛋",
+          "icon": "🥚",
+          "pinyin": "D"
+        },
+        {
+          "name": "鱼虾水产",
+          "icon": "🦞",
+          "pinyin": "YXSC"
+        },
+        {
+          "name": "菌菇干货",
+          "icon": "🍄",
+          "pinyin": "JGGH"
+        },
+        {
+          "name": "谷物粮面",
+          "icon": "🍚",
+          "pinyin": "GWLM"
+        },
+        {
+          "name": "葱姜蒜椒",
+          "icon": "🧄",
+          "pinyin": "CJSJ"
+        },
+        {
+          "name": "调味品",
+          "icon": "🥫",
+          "pinyin": "TWP"
+        },
+        {
+          "name": "食用油",
+          "icon": "🍯",
+          "pinyin": "SYY"
+        },
+        {
+          "name": "腌制品",
+          "icon": "🥓",
+          "pinyin": "YZP"
+        },
+        {
+          "name": "豆制品",
+          "icon": "🧈",
+          "pinyin": "DZP"
+        },
+        {
+          "name": "芝士乳酪",
+          "icon": "🧀",
+          "pinyin": "ZSRL"
+        }
+      ]
+    },
+    {
+      "name": "交通出行",
+      "icon": "🚇",
+      "pinyin": "JTCX",
+      "type": 2,
+      "children": [
+        {
+          "name": "公交",
+          "icon": "🚌",
+          "pinyin": "GJ"
+        },
+        {
+          "name": "的士",
+          "icon": "🚖",
+          "pinyin": "DS"
+        },
+        {
+          "name": "地铁",
+          "icon": "🚇",
+          "pinyin": "DT"
+        },
+        {
+          "name": "火车",
+          "icon": "🚆",
+          "pinyin": "HC"
+        },
+        {
+          "name": "自行车",
+          "icon": "🚲",
+          "pinyin": "ZXC"
+        },
+        {
+          "name": "飞机",
+          "icon": "🛩",
+          "pinyin": "FJ"
+        },
+        {
+          "name": "长途大巴",
+          "icon": "🚍",
+          "pinyin": "ZTDB"
+        },
+        {
+          "name": "代驾",
+          "icon": "🚘",
+          "pinyin": "DJ"
+        },
+        {
+          "name": "租车",
+          "icon": "🚙",
+          "pinyin": "ZC"
+        }
+      ]
+    },
+    {
+      "name": "汽车相关",
+      "icon": "⛽️",
+      "pinyin": "QCXG",
+      "type": 2,
+      "children": [
+        {
+          "name": "加油费",
+          "icon": "⛽️",
+          "pinyin": "JYF"
+        },
+        {
+          "name": "停车费",
+          "icon": "⚓️",
+          "pinyin": "TCF"
+        },
+        {
+          "name": "洗车费",
+          "icon": "🔫",
+          "pinyin": "XCF"
+        },
+        {
+          "name": "过路费",
+          "icon": "🚏",
+          "pinyin": "GLF"
+        },
+        {
+          "name": "违章罚款",
+          "icon": "🚥",
+          "pinyin": "WZFK"
+        },
+        {
+          "name": "维修保养费",
+          "icon": "🛠",
+          "pinyin": "WXBYF"
+        },
+        {
+          "name": "保险费",
+          "icon": "🛡",
+          "pinyin": "BXF"
+        },
+        {
+          "name": "年检费",
+          "icon": "🔍",
+          "pinyin": "NJF"
+        },
+        {
+          "name": "车饰配件",
+          "icon": "🎐",
+          "pinyin": "CSPJ"
+        }
+      ]
+    },
+    {
+      "name": "生活缴费",
+      "icon": "☎️",
+      "pinyin": "SHJF",
+      "type": 2,
+      "children": [
+        {
+          "name": "手机费",
+          "icon": "📲",
+          "pinyin": "SJF"
+        },
+        {
+          "name": "水费",
+          "icon": "💦",
+          "pinyin": "SF"
+        },
+        {
+          "name": "电费",
+          "icon": "⚡️",
+          "pinyin": "DF"
+        },
+        {
+          "name": "水电公摊",
+          "icon": "✨",
+          "pinyin": "SDGT"
+        },
+        {
+          "name": "物业费",
+          "icon": "👨‍✈️",
+          "pinyin": "WYF"
+        },
+        {
+          "name": "燃气费",
+          "icon": "🔥",
+          "pinyin": "RQF"
+        },
+        {
+          "name": "宽带费",
+          "icon": "☎️",
+          "pinyin": "KDF"
+        },
+        {
+          "name": "房租",
+          "icon": "🏠",
+          "pinyin": "FZ"
+        },
+        {
+          "name": "酒店住宿费",
+          "icon": "🏨",
+          "pinyin": "JDZSF"
+        },
+        {
+          "name": "快递费",
+          "icon": "📦",
+          "pinyin": "KDF"
+        }
+      ]
+    },
+    {
+      "name": "衣着打扮",
+      "icon": "👕",
+      "pinyin": "YZDB",
+      "type": 2,
+      "children": [
+        {
+          "name": "美容美发",
+          "icon": "💈",
+          "pinyin": "MRMF"
+        },
+        {
+          "name": "帽子首饰",
+          "icon": "👒",
+          "pinyin": "MZSS"
+        },
+        {
+          "name": "眼镜",
+          "icon": "👓",
+          "pinyin": "YJ"
+        },
+        {
+          "name": "衣服内外",
+          "icon": "👕",
+          "pinyin": "YFNW"
+        },
+        {
+          "name": "手套手饰",
+          "icon": "🧤",
+          "pinyin": "STSS"
+        },
+        {
+          "name": "皮带腰饰",
+          "icon": "🧣",
+          "pinyin": "PDYS"
+        },
+        {
+          "name": "裤子内外",
+          "icon": "👖",
+          "pinyin": "KZNW"
+        },
+        {
+          "name": "袜子",
+          "icon": "🧦",
+          "pinyin": "WZ"
+        },
+        {
+          "name": "鞋子鞋垫",
+          "icon": "🥾",
+          "pinyin": "XZXD"
+        },
+        {
+          "name": "皮具包包",
+          "icon": "👜",
+          "pinyin": "PJBB"
+        }
+      ]
+    },
+    {
+      "name": "教育培训",
+      "icon": "📚",
+      "pinyin": "JYPX",
+      "type": 2,
+      "children": [
+        {
+          "name": "书籍",
+          "icon": "📚",
+          "pinyin": "SJ"
+        },
+        {
+          "name": "文具",
+          "icon": "📐",
+          "pinyin": "WJ"
+        },
+        {
+          "name": "学费",
+          "icon": "📖",
+          "pinyin": "XF"
+        },
+        {
+          "name": "培训费",
+          "icon": "🎻",
+          "pinyin": "PXF"
+        },
+        {
+          "name": "网络课程",
+          "icon": "🎯",
+          "pinyin": "WLKC"
+        }
+      ]
+    },
+    {
+      "name": "人情往来",
+      "icon": "🎁",
+      "pinyin": "RQWL",
+      "type": 2,
+      "children": [
+        {
+          "name": "礼物",
+          "icon": "🎁",
+          "pinyin": "LW"
+        },
+        {
+          "name": "捐款",
+          "icon": "💝",
+          "pinyin": "JK"
+        },
+        {
+          "name": "结婚红包",
+          "icon": "🧧",
+          "pinyin": "JHHB"
+        },
+        {
+          "name": "乔迁红包",
+          "icon": "🧧",
+          "pinyin": "QQHB"
+        },
+        {
+          "name": "长辈红包",
+          "icon": "🧧",
+          "pinyin": "ZBHB"
+        },
+        {
+          "name": "小辈红包",
+          "icon": "🧧",
+          "pinyin": "XBHB"
+        },
+        {
+          "name": "其他红包",
+          "icon": "🧧",
+          "pinyin": "QTHB"
+        }
+      ]
+    },
+    {
+      "name": "休闲娱乐",
+      "icon": "🎙",
+      "pinyin": "XXYL",
+      "type": 2,
+      "children": [
+        {
+          "name": "电影",
+          "icon": "🎞",
+          "pinyin": "DY"
+        },
+        {
+          "name": "推拿足按",
+          "icon": "🧘",
+          "pinyin": "TNZA"
+        },
+        {
+          "name": "运动健身",
+          "icon": "🤾‍♂️",
+          "pinyin": "YDJS"
+        },
+        {
+          "name": "KTV唱歌",
+          "icon": "🎙",
+          "pinyin": "KCG"
+        },
+        {
+          "name": "景点门票",
+          "icon": "🎫",
+          "pinyin": "JDMP"
+        },
+        {
+          "name": "棋牌博彩",
+          "icon": "🎲",
+          "pinyin": "QPBC"
+        },
+        {
+          "name": "游乐游艺",
+          "icon": "🎡",
+          "pinyin": "YLYY"
+        },
+        {
+          "name": "桌游台球",
+          "icon": "🎱",
+          "pinyin": "ZYTQ"
+        },
+        {
+          "name": "烟花爆竹",
+          "icon": "🧨",
+          "pinyin": "YHBZ"
+        }
+      ]
+    },
+    {
+      "name": "药品医疗",
+      "icon": "💊",
+      "pinyin": "YPYL",
+      "type": 2,
+      "children": [
+        {
+          "name": "保健品",
+          "icon": "💪",
+          "pinyin": "BJP"
+        },
+        {
+          "name": "中西药",
+          "icon": "💊",
+          "pinyin": "ZXY"
+        },
+        {
+          "name": "医疗用品",
+          "icon": "🌡",
+          "pinyin": "YLYP"
+        },
+        {
+          "name": "挂号检查",
+          "icon": "🩺",
+          "pinyin": "GHJC"
+        },
+        {
+          "name": "核酸检测",
+          "icon": "🧪",
+          "pinyin": "HSJC"
+        }
+      ]
+    },
+    {
+      "name": "数码产品",
+      "icon": "📱",
+      "pinyin": "SMCP",
+      "type": 2,
+      "children": [
+        {
+          "name": "手机",
+          "icon": "📱",
+          "pinyin": "SJ"
+        },
+        {
+          "name": "电脑Pad",
+          "icon": "💻",
+          "pinyin": "DN"
+        },
+        {
+          "name": "智能硬件",
+          "icon": "🖲",
+          "pinyin": "ZNYJ"
+        },
+        {
+          "name": "数码相机",
+          "icon": "📷",
+          "pinyin": "SMXJ"
+        },
+        {
+          "name": "耳机数据线",
+          "icon": "🎧",
+          "pinyin": "EJSJX"
+        },
+        {
+          "name": "电池电源",
+          "icon": "🔋",
+          "pinyin": "DCDY"
+        },
+        {
+          "name": "存储设备",
+          "icon": "💾",
+          "pinyin": "CCSB"
+        },
+        {
+          "name": "网络设备",
+          "icon": "📻",
+          "pinyin": "WLSB"
+        },
+        {
+          "name": "软件服务",
+          "icon": "🧭",
+          "pinyin": "RJFW"
+        },
+        {
+          "name": "挂饰套膜",
+          "icon": "🎏",
+          "pinyin": "GSTM"
+        },
+        {
+          "name": "配件工具",
+          "icon": "⌨️",
+          "pinyin": "PJGJ"
+        }
+      ]
+    },
+    {
+      "name": "日用耗品",
+      "icon": "🧴",
+      "pinyin": "RYHP",
+      "type": 2,
+      "children": [
+        {
+          "name": "牙膏牙刷",
+          "icon": "🪥",
+          "pinyin": "YGYS"
+        },
+        {
+          "name": "洗浴用品",
+          "icon": "🧴",
+          "pinyin": "XYYP"
+        },
+        {
+          "name": "护肤护理品",
+          "icon": "🪒",
+          "pinyin": "HFHLP"
+        },
+        {
+          "name": "毛巾浴巾",
+          "icon": "🧖‍♀️",
+          "pinyin": "MJYJ"
+        },
+        {
+          "name": "洗衣粉肥皂",
+          "icon": "🧼",
+          "pinyin": "XYFFZ"
+        },
+        {
+          "name": "纸巾护垫",
+          "icon": "🧻",
+          "pinyin": "ZJHD"
+        },
+        {
+          "name": "塑料袋",
+          "icon": "🛍",
+          "pinyin": "SLD"
+        },
+        {
+          "name": "驱蚊清新",
+          "icon": "🪄",
+          "pinyin": "QWQX"
+        },
+        {
+          "name": "计生用品",
+          "icon": "⛑",
+          "pinyin": "JSYP"
+        },
+        {
+          "name": "婴儿用品",
+          "icon": "🍼",
+          "pinyin": "YEYP"
+        }
+      ]
+    },
+    {
+      "name": "厨房用品",
+      "icon": "🥢",
+      "pinyin": "CFYP",
+      "type": 2,
+      "children": [
+        {
+          "name": "锅碗瓢盆",
+          "icon": "🥣",
+          "pinyin": "GWPP"
+        },
+        {
+          "name": "筷子铲勺",
+          "icon": "🥢",
+          "pinyin": "KZCS"
+        },
+        {
+          "name": "杯子容器",
+          "icon": "🧂",
+          "pinyin": "BZRQ"
+        },
+        {
+          "name": "厨房刀具",
+          "icon": "🔪",
+          "pinyin": "CFDJ"
+        },
+        {
+          "name": "抹布刷子",
+          "icon": "🧽",
+          "pinyin": "MBSZ"
+        },
+        {
+          "name": "洗洁精",
+          "icon": "🧴",
+          "pinyin": "XJJ"
+        },
+        {
+          "name": "保鲜膜锡纸",
+          "icon": "🗳",
+          "pinyin": "BXMXZ"
+        },
+        {
+          "name": "橡胶手套",
+          "icon": "🧤",
+          "pinyin": "XJST"
+        },
+        {
+          "name": "厨房杂项",
+          "icon": "🧲",
+          "pinyin": "CFZX"
+        }
+      ]
+    },
+    {
+      "name": "家居用品",
+      "icon": "🪴",
+      "pinyin": "JJYP",
+      "type": 2,
+      "children": [
+        {
+          "name": "床上用品",
+          "icon": "🛌",
+          "pinyin": "CSYP"
+        },
+        {
+          "name": "布艺窗帘",
+          "icon": "🪅",
+          "pinyin": "BYCL"
+        },
+        {
+          "name": "收纳组合",
+          "icon": "📥",
+          "pinyin": "SNZH"
+        },
+        {
+          "name": "植物盆栽",
+          "icon": "🪴",
+          "pinyin": "ZWPZ"
+        },
+        {
+          "name": "玩具公仔",
+          "icon": "🧸",
+          "pinyin": "WJGZ"
+        },
+        {
+          "name": "家居饰品",
+          "icon": "🖼",
+          "pinyin": "JJSP"
+        },
+        {
+          "name": "五金配件",
+          "icon": "🔩",
+          "pinyin": "WJPJ"
+        },
+        {
+          "name": "地毯地垫",
+          "icon": "📰",
+          "pinyin": "DTDD"
+        },
+        {
+          "name": "扫除工具",
+          "icon": "🧹",
+          "pinyin": "SCGJ"
+        },
+        {
+          "name": "家居杂项",
+          "icon": "🪠",
+          "pinyin": "JJZX"
+        }
+      ]
+    },
+    {
+      "name": "家具柜子",
+      "icon": "🛋",
+      "pinyin": "JJGZ",
+      "type": 2,
+      "children": [
+        {
+          "name": "床",
+          "icon": "🛏",
+          "pinyin": "C"
+        },
+        {
+          "name": "柜子",
+          "icon": "🗄",
+          "pinyin": "GZ"
+        },
+        {
+          "name": "桌子",
+          "icon": "🕋",
+          "pinyin": "ZZ"
+        },
+        {
+          "name": "椅子",
+          "icon": "🪑",
+          "pinyin": "YZ"
+        },
+        {
+          "name": "沙发",
+          "icon": "🛋",
+          "pinyin": "SF"
+        },
+        {
+          "name": "茶几",
+          "icon": "🕋",
+          "pinyin": "CJ"
+        },
+        {
+          "name": "衣帽架",
+          "icon": "⚖️",
+          "pinyin": "YMJ"
+        }
+      ]
+    },
+    {
+      "name": "家用电器",
+      "icon": "📺",
+      "pinyin": "JYDQ",
+      "type": 2,
+      "children": [
+        {
+          "name": "电视",
+          "icon": "📺",
+          "pinyin": "DS"
+        },
+        {
+          "name": "冰箱",
+          "icon": "🎛",
+          "pinyin": "BX"
+        },
+        {
+          "name": "洗衣机",
+          "icon": "⚗️",
+          "pinyin": "XYJ"
+        },
+        {
+          "name": "空调风扇",
+          "icon": "📡",
+          "pinyin": "KTFS"
+        },
+        {
+          "name": "热水器浴霸",
+          "icon": "🚿",
+          "pinyin": "RSQYB"
+        },
+        {
+          "name": "开关插座",
+          "icon": "🔌",
+          "pinyin": "KGCZ"
+        },
+        {
+          "name": "电灯",
+          "icon": "💡",
+          "pinyin": "DD"
+        },
+        {
+          "name": "厨房电器",
+          "icon": "🔌",
+          "pinyin": "CFDQ"
+        },
+        {
+          "name": "清洁电器",
+          "icon": "🧯",
+          "pinyin": "QJDQ"
+        },
+        {
+          "name": "小家电",
+          "icon": "📻",
+          "pinyin": "XJD"
+        }
+      ]
+    },
+    {
+      "name": "其他杂项",
+      "icon": "🐩",
+      "pinyin": "QTZX",
+      "type": 2,
+      "children": [
+        {
+          "name": "宠物",
+          "icon": "🐩",
+          "pinyin": "CW"
+        },
+        {
+          "name": "打字复印",
+          "icon": "🖨",
+          "pinyin": "DZFY"
+        },
+        {
+          "name": "拍照冲印",
+          "icon": "📸",
+          "pinyin": "PZCY"
+        },
+        {
+          "name": "办证办卡",
+          "icon": "📇",
+          "pinyin": "BZBK"
+        },
+        {
+          "name": "待归类",
+          "icon": "⚠️",
+          "pinyin": "DGL"
+        }
+      ]
+    }
+  ]
+}

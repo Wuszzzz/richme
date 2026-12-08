@@ -69,15 +69,20 @@ func protectSemantics(tx *sql.Tx, table, key string, fields map[string]any) erro
 	return nil
 }
 func (s *Store) ApplyCompatibility(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	tx, e := s.DB.BeginTx(ctx, nil)
 	if e != nil {
 		return e
 	}
 	defer tx.Rollback()
+	if e = seedCategoryDefaults(tx); e != nil {
+		return e
+	}
 	var version string
 	e = tx.QueryRow("SELECT value FROM _ledger_meta WHERE key='compatibility_version'").Scan(&version)
 	if e == nil && version == "13" {
-		return nil
+		return tx.Commit()
 	}
 	if e != nil && e != sql.ErrNoRows {
 		return e

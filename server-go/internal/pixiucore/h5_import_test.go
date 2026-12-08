@@ -10,7 +10,7 @@ func TestMixedSplitDiscountAndEdit(t *testing.T) {
 	ctx := context.Background()
 	a, b := cashAccount(t, s, "现金"), cashAccount(t, s, "银行")
 	expense := catalog(t, s, "Subject", map[string]any{"SubjectName": "餐饮", "SubjectType": 2})
-	income := catalog(t, s, "Subject", map[string]any{"SubjectName": "工资", "SubjectType": 1})
+	income := catalog(t, s, "Subject", map[string]any{"SubjectName": "导入测试工资", "SubjectType": 1})
 	tag := catalog(t, s, "Tag", map[string]any{"TagName": "日常"})
 	op := Operation{Kind: "split", Date: "2026-12-02", Account: a, Discount: "5", Splits: []Split{{Kind: "expense", Category: expense, Amount: "100", Tags: []string{tag}}, {Kind: "income", Category: income, Amount: "30"}}, Accounts: []AccountAmount{{Account: a, Out: "40"}, {Account: b, Out: "25"}}}
 	id := operation(t, s, op)
@@ -33,8 +33,8 @@ func TestTemplateValidationAndAtomicStatementImport(t *testing.T) {
 	s := fixture(t)
 	ctx := context.Background()
 	a := cashAccount(t, s, "现金")
-	income := catalog(t, s, "Subject", map[string]any{"SubjectName": "工资", "SubjectType": 1})
-	r := TemplateRequest{Name: "工资模版", Table: "BatchTransDaily", RequestID: "template-1", Operations: []Operation{{Kind: "income", Date: "2026-12-02", Account: a, Category: income, Amount: "123"}}}
+	income := catalog(t, s, "Subject", map[string]any{"SubjectName": "导入测试工资", "SubjectType": 1})
+	r := TemplateRequest{Name: "导入测试工资模版", Table: "BatchTransDaily", RequestID: "template-1", Operations: []Operation{{Kind: "income", Date: "2026-12-02", Account: a, Category: income, Amount: "123"}}}
 	id, e := s.SaveTemplate(ctx, r, "", "test")
 	if e != nil {
 		t.Fatal(e)
@@ -59,7 +59,7 @@ func TestTemplateValidationAndAtomicStatementImport(t *testing.T) {
 	if count != 1 {
 		t.Fatal("template replacement was not rolled back", count)
 	}
-	statement := StatementRequest{Source: "daily", RequestID: "statement-1", Actor: "test", SkipDuplicates: true, CSV: "日期,类型,账户,分类,金额,交易单号\n2026-12-02,收入,现金,工资,10,H5-1\n2026-12-02,收入,现金,工资,invalid,H5-2\n"}
+	statement := StatementRequest{Source: "daily", RequestID: "statement-1", Actor: "test", SkipDuplicates: true, CSV: "日期,类型,账户,分类,金额,交易单号\n2026-12-02,收入,现金,导入测试工资,10,H5-1\n2026-12-02,收入,现金,导入测试工资,invalid,H5-2\n"}
 	preview, e := s.ImportStatement(ctx, statement, true)
 	if e != nil || preview.Valid || preview.Errors != 1 {
 		t.Fatal(preview, e)
@@ -68,7 +68,7 @@ func TestTemplateValidationAndAtomicStatementImport(t *testing.T) {
 		t.Fatal("invalid statement accepted")
 	}
 	balance(t, s, a, 123)
-	statement.CSV = "日期,类型,账户,分类,金额,交易单号\n2026-12-02,收入,现金,工资,10,H5-1\n"
+	statement.CSV = "日期,类型,账户,分类,金额,交易单号\n2026-12-02,收入,现金,导入测试工资,10,H5-1\n"
 	preview, e = s.ImportStatement(ctx, statement, true)
 	if e != nil || !preview.Valid || preview.Imported != 1 {
 		t.Fatal(preview, e)

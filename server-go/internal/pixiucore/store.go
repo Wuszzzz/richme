@@ -163,6 +163,9 @@ func Create(path string, seed bool) (*Store, error) {
 		if e = seedDefaults(tx); e != nil {
 			return nil, e
 		}
+		if e = seedCategoryDefaults(tx); e != nil {
+			return nil, e
+		}
 	}
 	if e = tx.Commit(); e != nil {
 		return nil, e

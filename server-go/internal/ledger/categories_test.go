@@ -23,6 +23,19 @@ func TestCategoryBatchPermissionsVersionsAndSystemProtectionHTTP(t *testing.T) {
 	base := "/api/books/" + book + "/native"
 	id := c.request("POST", base+"/catalog/Subject", map[string]any{"fields": map[string]any{"SubjectName": "午餐", "SubjectType": 2}}, 201)["id"].(string)
 	view := c.request("GET", base+"/categories", nil, 200)
+	defaults := 0
+	for _, value := range view["rows"].([]any) {
+		row := value.(map[string]any)
+		if row["isSystem"].(float64) == 0 && row["SubjectID"] != id {
+			defaults++
+			if row["SubjectIconSymbol"] == "" || row["SubjectIconSymbolEnable"].(float64) != 1 {
+				t.Fatal("default category emoji missing from HTTP response", row)
+			}
+		}
+	}
+	if defaults != 191 {
+		t.Fatalf("new book initialized %d categories", defaults)
+	}
 	body := map[string]any{"action": "hide", "ids": []string{id}, "etag": view["etag"], "request_id": "hide"}
 	for _, name := range []string{"viewer", "outside"} {
 		c.request("POST", "/api/users", cred(name), 201)
